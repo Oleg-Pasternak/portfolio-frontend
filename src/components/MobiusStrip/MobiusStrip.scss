@@ -3,10 +3,12 @@
     position: fixed;
     top: 0;
     left: 0;
-    @media screen and (max-width: 768px) {
-        transform: scale(1.25);
-    }
+    width: 100%;
+    // Not dvh: the strip must not resize when a phone's address bar hides.
+    height: 100vh;
+    pointer-events: none;
     canvas {
+        display: block;
         width: 100%;
         height: 100%;
     }

@@ -5,23 +5,9 @@ import Boiler from "src/components/_Boiler";
 import Footer from "src/components/Footer";
 import { getSiteData, type SiteData } from "src/utils/content";
 import { WebsiteSettings, Landing } from "src/constants/interfaces";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import MobiusStrip from "src/components/MobiusStrip";
-import { HeroVideo } from "src/components/ui/HeroVideo";
 import { useRevealer } from "src/hooks/useRevealer";
-
-function useIsMobile(breakpoint = 768) {
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < breakpoint);
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
-  }, [breakpoint]);
-
-  return isMobile;
-}
 
 export default function Home(props: { query_data: SiteData }) {
   const settings: WebsiteSettings = props.query_data.settings;
@@ -29,7 +15,6 @@ export default function Home(props: { query_data: SiteData }) {
   let darkMode = landing.darkMode;
   const revealRef = useRef<HTMLDivElement>(null);
   const { reveal } = useRevealer();
-  const isMobile = useIsMobile();
 
   useEffect(() => {
     document.documentElement.setAttribute(
@@ -79,7 +64,7 @@ export default function Home(props: { query_data: SiteData }) {
               linkedinLink={settings.linkedinLink}
               darkMode={true}
           />
-          {isMobile ? <HeroVideo src="https://pstrkstorage.s3.eu-north-1.amazonaws.com/mobius.mp4" /> : <MobiusStrip />}
+          <MobiusStrip />
         </>
       )}
     </div>

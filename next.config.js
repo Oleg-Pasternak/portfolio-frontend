@@ -16,7 +16,6 @@ module.exports = {
   output: 'export',
   transpilePackages: [
     'lenis',
-    'three-stdlib',
     'split-type',
     'gsap',
     'cannon-es',

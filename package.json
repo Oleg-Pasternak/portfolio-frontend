@@ -30,15 +30,12 @@
     "react-svg": "^19.2.12",
     "rxjs": "^7.8.2",
     "sass": "^1.109.0",
-    "split-type": "^0.3.4",
-    "three": "^0.188.0",
-    "three-stdlib": "^2.36.1"
+    "split-type": "^0.3.4"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-gtm-module": "^2.0.4",
-    "@types/three": "^0.188.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "typescript": "^6.0.3"
