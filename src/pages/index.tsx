@@ -34,7 +34,7 @@ export default function Home(props: { query_data: SiteData }) {
     return () => {
       document.body.style.backgroundColor = "";
     };
-  });
+  }, []);
 
   return (
     <div className="main-container">

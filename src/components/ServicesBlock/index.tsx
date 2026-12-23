@@ -61,7 +61,9 @@ export const ServicesBlock: React.FC<ServicesBlockProps> = ({ services }) => {
     const heading = headingRef.current;
     const inner = innerRef.current;
     if (!services || !heading || !inner) return;
-    gsap.set([heading, inner], { opacity: 0, y: 50 });
+    // Own layers from the start: otherwise the page around them is redrawn when
+    // the entrance begins and again when it ends.
+    gsap.set([heading, inner], { opacity: 0, y: 50, willChange: "transform, opacity" });
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: services,

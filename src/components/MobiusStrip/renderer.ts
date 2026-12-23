@@ -65,7 +65,7 @@ export class StripRenderer {
     private radii: Float32Array,
     private balls: boolean
   ) {
-    const gl = canvas.getContext("webgl", { alpha: false, antialias: balls });
+    const gl = canvas.getContext("webgl", { alpha: false, antialias: false });
     if (!gl) throw new Error("WebGL is not available");
     this.gl = gl;
     this.setUp();

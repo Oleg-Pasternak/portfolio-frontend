@@ -37,12 +37,13 @@ export function ProjectPreview(props: ProjectItem): ReactElement {
   useEffect(() => {
     if (!isHovering || isMobile) return;
     nextRouter.prefetch(`/project/${props.page.slug}`);
-    const { style } = document.body;
-    style.transition = "background-color 0.5s, color 0.5s";
-    style.color = "#ffffff";
-    style.backgroundColor = props.backgroundColor || "#ffffff";
+    // A fixed layer that fades: the page itself is not repainted.
+    const tint = document.querySelector<HTMLElement>(".page-tint");
+    if (!tint) return;
+    tint.style.backgroundColor = props.backgroundColor || "#ffffff";
+    tint.style.opacity = "1";
     return () => {
-      style.backgroundColor = "#050505";
+      tint.style.opacity = "0";
     };
   }, [isHovering, isMobile, nextRouter, props.backgroundColor, props.page.slug]);
 
@@ -78,10 +79,7 @@ export function ProjectPreview(props: ProjectItem): ReactElement {
       onMouseEnter={() => setIsHovering(true)}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      style={{
-        transformStyle: "preserve-3d",
-        overflow: "hidden",
-      }}
+      style={{ overflow: "hidden" }}
     >
       <Link
         href={`/project/${props.page.slug}`}
@@ -101,20 +99,12 @@ export function ProjectPreview(props: ProjectItem): ReactElement {
           style={{
             filter: isHovering || isMobile ? "none" : "grayscale(100%)",
             transition: "filter 0.5s ease",
-            transformStyle: "preserve-3d",
-            transform: "translateZ(20px)",
             width: "100%",
             height: "auto",
           }}
         />
       </Link>
-      <div
-        className="project-preview-description"
-        style={{
-          transform: "translateZ(30px)",
-          transformStyle: "preserve-3d",
-        }}
-      >
+      <div className="project-preview-description">
         <Link
           href={`/project/${props.page.slug}`}
           as={`/project/${props.page.slug}`}

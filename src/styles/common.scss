@@ -83,10 +83,11 @@ body {
 a {
   color: inherit;
   text-decoration: none;
-  transition: $transition;
+  // Only while hovered: otherwise every link animates on its own each time the
+  // page changes its text colour.
   &:hover {
     color: var(--hover);
-    transition: $transition;
+    transition: color 0.3s ease-in;
 }
 }
 
@@ -118,9 +119,19 @@ p {
 
 span {
     font-size: 14px;
-    transition: $transition;
     letter-spacing: 0.30px;
     line-height: 150%;
+}
+
+// Colours the page behind the content while a project card is hovered.
+.page-tint {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+    will-change: opacity;
 }
 
 /* Define styles for the custom cursor */
@@ -130,10 +141,12 @@ span {
     margin-top : -2px;
     width: 10px;
     height: 10px;
-    background-color: var(--white);
+    // Follows the text colour. A blend mode here would make the browser
+    // recompose the whole page on every frame.
+    background-color: currentColor;
+    box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.6);
     border-radius: 50%;
     pointer-events: none;
-    mix-blend-mode: difference;
     z-index: 9999;
     transform: translate(-50%, -50%);
     opacity: 0;

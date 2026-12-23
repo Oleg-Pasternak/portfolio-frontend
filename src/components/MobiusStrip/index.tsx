@@ -4,6 +4,8 @@ import { StripRenderer } from "./renderer";
 const MOBILE_QUERY = "(max-width: 768px)";
 
 const DESKTOP = {
+  // Fewer pixels per frame keep scrolling smooth on high-density screens.
+  maxPixelRatio: 1.25,
   segments: 100,
   rings: 20,
   halfTwists: 4,
@@ -15,6 +17,7 @@ const DESKTOP = {
 };
 
 const MOBILE = {
+  maxPixelRatio: 1.5,
   segments: 84,
   rings: 11,
   halfTwists: 3,
@@ -91,6 +94,8 @@ const MobiusStrip: React.FC = () => {
       renderer = new StripRenderer(canvas, radii, config.balls);
     } catch (error) {
       console.warn("Möbius strip is not shown:", error);
+      // Without the light strip behind it, dark text needs the light background.
+      if (!isMobile) document.body.style.backgroundColor = "";
       return;
     }
 
@@ -204,13 +209,11 @@ const MobiusStrip: React.FC = () => {
         ? 1 - clamp01((window.scrollY / height - 0.35) / 0.4)
         : 1 - clamp01((progress - 0.1) / 0.05);
 
-      // The desktop page turns dark as the strip fades. Phones are always dark.
+      // The page behind the strip is always dark, so only the text changes
+      // colour as the strip fades. Changing the background repaints everything.
       if (!isMobile) {
         const nextDark = targetOpacity < 0.5;
-        if (nextDark !== dark || progress < 0.166) {
-          document.body.style.color = nextDark ? "#fff" : "";
-          document.body.style.backgroundColor = nextDark ? "#050505" : "";
-        }
+        if (nextDark !== dark) document.body.style.color = nextDark ? "#fff" : "";
         dark = nextDark;
       }
       wake();
@@ -223,7 +226,7 @@ const MobiusStrip: React.FC = () => {
       if (nextWidth !== width || nextHeight !== height) {
         width = nextWidth;
         height = nextHeight;
-        renderer.resize(width, height, Math.min(window.devicePixelRatio, 2));
+        renderer.resize(width, height, Math.min(window.devicePixelRatio, config.maxPixelRatio));
         // On narrow screens, step back until the whole strip fits.
         restZ = isMobile
           ? Math.max(CAMERA_Z, (1.62 * StripRenderer.focal * height) / width)
@@ -284,7 +287,6 @@ const MobiusStrip: React.FC = () => {
       canvas.removeEventListener("webglcontextrestored", onContextRestored);
       if (!isMobile) {
         document.body.style.color = "";
-        document.body.style.backgroundColor = "";
       }
     };
   }, [isMobile]);

@@ -18,6 +18,9 @@ interface HeroProps {
   advancedHero?: boolean;
 }
 
+// How much the title grows per scrolled pixel.
+const GROWTH = 0.002;
+
 function isMobile() {
   if (typeof window === "undefined") return false;
   return window.matchMedia("(max-width: 767px)").matches;
@@ -29,7 +32,7 @@ export default function Hero(props: HeroProps) {
   const heroRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const text = titleRef.current;
+    const text = titleRef.current as HTMLElement | null;
     const hero = heroRef.current;
     if (!text || !hero) return;
 
@@ -49,11 +52,17 @@ export default function Hero(props: HeroProps) {
     const scaleX = gsap.quickTo(text, "scaleX", scroll);
     const scaleY = gsap.quickTo(text, "scaleY", scroll);
     const stopScroll = onScrollFrame((scrollY) => {
-      // Past this point the title is off screen: stop growing it.
-      const distance = Math.min(scrollY, window.innerHeight * 1.5);
+      // Where the growing title has fully left the screen, plus room for its
+      // easing. From there on it is neither grown nor drawn.
+      const halfTitle = window.innerWidth * 0.08;
+      const gone =
+        (window.innerHeight / 2 + halfTitle) / Math.max(0.3, 1 - halfTitle * GROWTH) + 250;
+      const distance = Math.min(scrollY, gone);
+      const visibility = scrollY > gone ? "hidden" : "";
+      if (text.style.visibility !== visibility) text.style.visibility = visibility;
       moveY(-distance);
-      scaleX(1 + distance * 0.002);
-      scaleY(1 + distance * 0.002);
+      scaleX(1 + distance * GROWTH);
+      scaleY(1 + distance * GROWTH);
     });
 
     const tilt = { duration: 0.4, ease: "power1.out" };

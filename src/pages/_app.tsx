@@ -77,6 +77,7 @@ function MyApp({ Component, pageProps }: AppProps) {
       <ViewTransitions>
         <div className="smooth-scroll-wrapper">
           <div ref={scrollContainerRef} className="smooth-scroll-content">
+            <div className="page-tint" aria-hidden="true" />
             <Component {...pageProps} />
             <div className="cursor" ref={cursorRef} />
           </div>
