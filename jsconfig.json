@@ -1,10 +1,11 @@
 {
   "compilerOptions": {
       "target": "ES6",
-      "module": "commonjs",
-      "allowSyntheticDefaultImports": true,
-      "baseUrl": "./",
-      "moduleResolution": "node",
+      "module": "esnext",
+      "paths": {
+          "src/*": ["./src/*"]
+      },
+      "moduleResolution": "bundler",
       "jsx": "react"
   },
   "exclude": ["node_modules", ".next", ".tmp"]
