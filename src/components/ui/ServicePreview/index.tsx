@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import React, { ReactElement, useRef, useState } from "react";
+import { LazyVideo } from "src/components/ui/LazyVideo";
 import { ServiceItem } from "src/constants/interfaces";
 
 export function ServicePreview(props: ServiceItem): ReactElement {
@@ -37,13 +38,7 @@ export function ServicePreview(props: ServiceItem): ReactElement {
       >
         <Link href={`/service/${props.page.slug}`} as={`/service/${props.page.slug}`}>
           {props.videoPreview ? (
-            <video
-              src={props.videoPreview.url}
-              autoPlay
-              muted
-              loop
-              playsInline
-            />
+            <LazyVideo src={props.videoPreview.url} />
           ) : (
             <Image 
               src={props.previewImage.rendition.url} 

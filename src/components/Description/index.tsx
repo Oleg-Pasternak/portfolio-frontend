@@ -14,13 +14,14 @@ export const Description = (props: DescriptionProps) => {
   gsap.registerPlugin(ScrollTrigger);
 
   useEffect(() => {
+    const context = gsap.context(() => {});
     const timeout = setTimeout(() => {
       const titleElement: any = titleRef.current;
 
       const split = new SplitType(titleElement, { types: "lines" });
 
-      if (split.lines) {
-        split.lines.forEach((target) => {
+      context.add(() => {
+        split.lines?.forEach((target) => {
           gsap.to(target, {
             backgroundPositionX: "0%",
             ease: "none",
@@ -32,10 +33,13 @@ export const Description = (props: DescriptionProps) => {
             },
           });
         });
-      }
+      });
     }, 1000);
 
-    return () => clearTimeout(timeout);
+    return () => {
+      clearTimeout(timeout);
+      context.revert();
+    };
   }, [titleRef]);
 
   return (

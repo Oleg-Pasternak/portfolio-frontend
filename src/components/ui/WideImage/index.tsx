@@ -1,22 +1,21 @@
 import React, { useEffect, useRef } from "react";
 import { ImageProps } from "src/constants/interfaces";
 import gsap from "gsap";
-import { useScrollPosition } from "src/hooks/useScrollPosition";
+import { onScrollFrame } from "src/utils/onScrollFrame";
 
 export const WideImage = (props: ImageProps) => {
   const imageRef = useRef<HTMLImageElement>(null);
-  const scrollY = useScrollPosition();
 
   useEffect(() => {
-    if (!props.disableParallax && imageRef.current) {
-      const translateY = scrollY * 0.1;
-      gsap.to(imageRef.current, {
-        y: translateY,
-        ease: "none",
-        duration: 0.05,
-      });
-    }
-  }, [scrollY, props.disableParallax]);
+    const image = imageRef.current;
+    if (props.disableParallax || !image) return;
+    const moveY = gsap.quickTo(image, "y", { duration: 0.1, ease: "none" });
+    const stop = onScrollFrame((scrollY) => moveY(scrollY * 0.1));
+    return () => {
+      stop();
+      gsap.killTweensOf(image);
+    };
+  }, [props.disableParallax]);
 
   useEffect(() => {
     if (props.disableParallax) {

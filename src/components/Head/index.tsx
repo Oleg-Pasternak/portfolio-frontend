@@ -17,15 +17,6 @@ interface HeadComponentProps {
 const HeadComponent: React.FC<HeadComponentProps> = (props) => {
   
   const defaultPreloads: PreloadAsset[] = [
-    { href: "/videos/mobius.mp4", as: "video", type: "video/mp4" },
-    { href: "/videos/shopify.mp4", as: "video", type: "video/mp4" },
-
-    { href: "/svg/badge.svg", as: "image", type: "image/svg+xml" },
-    { href: "/images/react-next.png", as: "image", type: "image/png" },
-    { href: "/images/static-site.png", as: "image", type: "image/png" },
-    { href: "/images/wordpress.png", as: "image", type: "image/png" },
-    { href: "/images/perfomance.png", as: "image", type: "image/png" },
-    { href: "/images/maintenance.png", as: "image", type: "image/png" },
     { href: "/fonts/ClashDisplay/ClashDisplay-Medium.otf", as: "font", crossOrigin: "anonymous" },
     { href: "/fonts/ClashDisplay/ClashDisplay-Bold.otf", as: "font", crossOrigin: "anonymous" },
     { href: "/fonts/THICCCBOI/THICCCBOI-Regular.ttf", as: "font", crossOrigin: "anonymous" },

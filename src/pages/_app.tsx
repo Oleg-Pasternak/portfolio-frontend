@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import Context from "src/Context";
 import TagManager from "react-gtm-module";
 import { ViewTransitions } from "next-view-transitions";
-import { useRouter } from "next/router";
+import Router, { useRouter } from "next/router";
 import type { AppProps } from "next/app";
 
 function MyApp({ Component, pageProps }: AppProps) {
@@ -15,60 +15,55 @@ function MyApp({ Component, pageProps }: AppProps) {
   const router = useRouter();
 
   useEffect(() => {
-    if (typeof window === "undefined" || !scrollContainerRef.current) return;
+    const cursor = cursorRef.current;
+    if (!cursor) return;
 
-    lenisRef.current = new Lenis({
+    const lenis = new Lenis({
       lerp: 0.1,
       touchMultiplier: 1.5,
     });
-
-    const raf = (time: number) => {
-      lenisRef.current?.raf(time);
-      requestAnimationFrame(raf);
-    };
-    requestAnimationFrame(raf);
+    lenisRef.current = lenis;
+    const raf = () => lenis.raf(performance.now());
+    gsap.ticker.add(raf);
 
     const handleRouteChange = () => {
-      if (lenisRef.current) {
-        lenisRef.current.stop();
-        lenisRef.current.scrollTo(0, { immediate: true });
-        lenisRef.current.start();
-      }
+      lenis.stop();
+      lenis.scrollTo(0, { immediate: true });
+      lenis.start();
       window.scrollTo(0, 0);
     };
+    Router.events.on("routeChangeComplete", handleRouteChange);
 
-    router.events.on("routeChangeComplete", handleRouteChange);
-
+    const follow = { duration: 0.3, ease: "power2.out" };
+    const moveX = gsap.quickTo(cursor, "x", follow);
+    const moveY = gsap.quickTo(cursor, "y", follow);
+    let large = false;
     const onMouseMove = (e: MouseEvent) => {
-      if (!cursorRef.current) return;
-
-      const target = e.target as HTMLElement;
-      const isInteractive =
-        target && typeof (target as any).closest === "function" &&
-        target.closest("a, button, [data-cursor-hover]") !== null;
-
-      gsap.to(cursorRef.current, {
-        x: e.clientX,
-        y: e.clientY,
-        scale: isInteractive ? 1.5 : 1,
-        duration: 0.3,
-        ease: "power2.out",
-      });
+      moveX(e.clientX);
+      moveY(e.clientY);
+      const overLink =
+        e.target instanceof Element &&
+        e.target.closest("a, button, [data-cursor-hover]") !== null;
+      if (overLink === large) return;
+      large = overLink;
+      gsap.to(cursor, { scale: large ? 1.5 : 1, ...follow });
     };
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
 
-    window.addEventListener("mousemove", onMouseMove);
+    return () => {
+      Router.events.off("routeChangeComplete", handleRouteChange);
+      window.removeEventListener("mousemove", onMouseMove);
+      gsap.ticker.remove(raf);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
 
+  useEffect(() => {
     if (process.env.NODE_ENV === "production") {
       TagManager.initialize({ gtmId: "G-TZEYJMJWHG" });
       TagManager.initialize({ gtmId: "G-BN2RYC8Y38" });
     }
-
-    return () => {
-      router.events.off("routeChangeComplete", handleRouteChange);
-      window.removeEventListener("mousemove", onMouseMove);
-      lenisRef.current?.destroy();
-      lenisRef.current = null;
-    };
   }, [router]);
 
   const contextValue = {

@@ -4,8 +4,7 @@ import parse from "html-react-parser";
 import { Rendition } from "src/constants/interfaces";
 import { Img } from "src/components/ui/Img";
 import Button from "src/components/ui/Button";
-import { useScrollPosition } from "src/hooks/useScrollPosition";
-import { useMousePosition } from "src/hooks/useMousePosition";
+import { onScrollFrame } from "src/utils/onScrollFrame";
 
 interface HeroProps {
   title: string;
@@ -29,62 +28,52 @@ export default function Hero(props: HeroProps) {
   const scrollContainerRef = useRef(null);
   const heroRef = useRef<HTMLDivElement>(null);
 
-  const scrollPosition = useScrollPosition({
-    throttle: 20,
-  });
-  const mousePosition = useMousePosition();
-
   useEffect(() => {
     const text = titleRef.current;
-    if (!text) return;
+    const hero = heroRef.current;
+    if (!text || !hero) return;
 
     if (isMobile()) {
-      gsap.to(text, {
-        opacity: scrollPosition > 250 ? 0 : 1,
-        duration: 0.3,
-        ease: "power1.out",
-        overwrite: true,
-      });
-    } else {
-      gsap.to(text, {
-        y: -scrollPosition,
-        scale: 1 + scrollPosition * 0.002,
-        opacity: 1,
-        duration: 0.3,
-        ease: "power1.out",
-        overwrite: true,
+      let shown = true;
+      return onScrollFrame((scrollY) => {
+        const show = scrollY <= 250;
+        if (show === shown) return;
+        shown = show;
+        gsap.to(text, { opacity: show ? 1 : 0, duration: 0.3, ease: "power1.out", overwrite: true });
       });
     }
-  }, [scrollPosition]);
 
-  useEffect(() => {
-    const text = titleRef.current;
-    if (text && heroRef.current && !isMobile()) {
-      const rect = heroRef.current.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      const deltaX = mousePosition.x - centerX;
-      const deltaY = mousePosition.y - centerY;
-      const maxRotation = 10;
-      const rotateY = Math.max(
-        -maxRotation,
-        Math.min(maxRotation, deltaX * 0.01)
-      );
-      const rotateX = Math.max(
-        -maxRotation,
-        Math.min(maxRotation, -deltaY * 0.01)
-      );
+    gsap.set(text, { transformPerspective: 1000, transformOrigin: "center center" });
+    const scroll = { duration: 0.3, ease: "power1.out" };
+    const moveY = gsap.quickTo(text, "y", scroll);
+    const scaleX = gsap.quickTo(text, "scaleX", scroll);
+    const scaleY = gsap.quickTo(text, "scaleY", scroll);
+    const stopScroll = onScrollFrame((scrollY) => {
+      // Past this point the title is off screen: stop growing it.
+      const distance = Math.min(scrollY, window.innerHeight * 1.5);
+      moveY(-distance);
+      scaleX(1 + distance * 0.002);
+      scaleY(1 + distance * 0.002);
+    });
 
-      gsap.to(text, {
-        rotateY,
-        rotateX,
-        transformPerspective: 1000,
-        transformOrigin: "center center",
-        duration: 0.4,
-        ease: "power1.out",
-      });
-    }
-  }, [mousePosition.x, mousePosition.y]);
+    const tilt = { duration: 0.4, ease: "power1.out" };
+    const rotateX = gsap.quickTo(text, "rotationX", tilt);
+    const rotateY = gsap.quickTo(text, "rotationY", tilt);
+    const limit = gsap.utils.clamp(-10, 10);
+    const onMouseMove = (event: MouseEvent) => {
+      if (window.scrollY > window.innerHeight) return;
+      const rect = hero.getBoundingClientRect();
+      rotateY(limit((event.clientX - rect.left - rect.width / 2) * 0.01));
+      rotateX(limit((rect.top + rect.height / 2 - event.clientY) * 0.01));
+    };
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+
+    return () => {
+      stopScroll();
+      window.removeEventListener("mousemove", onMouseMove);
+      gsap.killTweensOf(text);
+    };
+  }, []);
 
   return (
     <div

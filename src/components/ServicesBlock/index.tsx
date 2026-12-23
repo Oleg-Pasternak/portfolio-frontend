@@ -3,7 +3,6 @@ import { ServicePreview } from "src/components/ui/ServicePreview";
 import { ServiceItem } from "src/constants/interfaces";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useScrollPosition } from "src/hooks/useScrollPosition";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -20,32 +19,23 @@ export const ServicesBlock: React.FC<ServicesBlockProps> = ({ services }) => {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const descriptionRef = useRef<HTMLParagraphElement>(null);
-  const lastScrollY = useRef(0);
   const [currentDescription, setCurrentDescription] = useState(
     services[0]?.description || ""
   );
-  const [scrollProgress, setScrollProgress] = useState<number>(0);
 
-  const scrollY = useScrollPosition();
-
+  // The active service is the one crossing the middle of the screen
   useEffect(() => {
-    const serviceElements = document.querySelectorAll(
-      ".services_inner .service-preview"
+    const cards = Array.from(innerRef.current?.children ?? []);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries.find((item) => item.isIntersecting);
+        if (entry) setActiveIndex(cards.indexOf(entry.target));
+      },
+      { rootMargin: "-50% 0px -50% 0px" }
     );
-    if (serviceElements.length) {
-      const scrollPosition = scrollY + window.innerHeight / 2;
-      const currentScrollY = scrollY;
-      lastScrollY.current = currentScrollY;
-      serviceElements.forEach((element, index) => {
-        const rect = element.getBoundingClientRect();
-        const topOffset = rect.top + window.scrollY;
-        const bottomOffset = topOffset + rect.height;
-        if (scrollPosition >= topOffset && scrollPosition <= bottomOffset) {
-          setActiveIndex(index);
-        }
-      });
-    }
-  }, [scrollY]);
+    cards.forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (descriptionRef.current && services[activeIndex]?.description) {
@@ -104,8 +94,9 @@ export const ServicesBlock: React.FC<ServicesBlockProps> = ({ services }) => {
       },
     });
     return () => {
+      // Only this block's trigger: other blocks have their own.
+      tl.scrollTrigger?.kill();
       tl.kill();
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
     };
   }, []);
 

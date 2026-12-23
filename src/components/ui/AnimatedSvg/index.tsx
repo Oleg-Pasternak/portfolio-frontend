@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
 
 interface AnimatedSvgProps {
   width?: number;
@@ -16,97 +17,41 @@ const AnimatedSvg: React.FC<AnimatedSvgProps> = ({
   svgUrl,
   mouseMoveSensitivity = 50,
 }) => {
-  const [rotation, setRotation] = useState(0);
-  const [svgContent, setSvgContent] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const ref = useRef<HTMLDivElement>(null);
+  const [svgContent, setSvgContent] = useState("");
 
-  // Handle mouse movement
   useEffect(() => {
-    const handleMouseMove = (event: MouseEvent) => {
-      // Calculate mouse position relative to viewport center
-      const x = (event.clientX - window.innerWidth / 2) / mouseMoveSensitivity;
-      const y = (event.clientY - window.innerHeight / 2) / mouseMoveSensitivity;
-      setMousePosition({ x, y });
+    if (!ref.current) return;
+    const moveX = gsap.quickTo(ref.current, "x", { duration: 0.3, ease: "power2.out" });
+    const moveY = gsap.quickTo(ref.current, "y", { duration: 0.3, ease: "power2.out" });
+    const onMouseMove = (event: MouseEvent) => {
+      moveX((event.clientX - window.innerWidth / 2) / mouseMoveSensitivity);
+      moveY((event.clientY - window.innerHeight / 2) / mouseMoveSensitivity);
     };
-
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-    };
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+    return () => window.removeEventListener("mousemove", onMouseMove);
   }, [mouseMoveSensitivity]);
 
   useEffect(() => {
-    let animationId: number;
-    let startTime: number | null = null;
-
-    const animate = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const elapsed = timestamp - startTime;
-
-      // Calculate rotation based on elapsed time and duration
-      const newRotation =
-        (360 * (elapsed % (duration * 1000))) / (duration * 1000);
-      setRotation(newRotation);
-
-      animationId = requestAnimationFrame(animate);
-    };
-
-    animationId = requestAnimationFrame(animate);
-
-    return () => {
-      cancelAnimationFrame(animationId);
-    };
-  }, [duration]);
-
-  useEffect(() => {
-    setIsLoading(true);
-    setError(null);
-
-    fetch(svgUrl)
+    const controller = new AbortController();
+    fetch(svgUrl, { signal: controller.signal })
       .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Failed to load SVG: ${response.statusText}`);
-        }
+        if (!response.ok) throw new Error(response.statusText);
         return response.text();
       })
-      .then((data) => {
-        setSvgContent(data);
-        setIsLoading(false);
-      })
+      .then(setSvgContent)
       .catch((error) => {
-        console.error("Failed to load SVG:", error);
-        setError(error.message);
-        setIsLoading(false);
+        if (!controller.signal.aborted) console.error("Failed to load SVG:", error);
       });
+    return () => controller.abort();
   }, [svgUrl]);
 
-  if (isLoading) {
-    return <div>Loading SVG...</div>;
-  }
-
-  if (error) {
-    return <div>Error: {error}</div>;
-  }
-
   return (
-    <div
-      className="animated-svg"
-      style={{
-        transform: `translate(${mousePosition.x}px, ${mousePosition.y}px)`,
-        transition: "transform 0.2s ease-out",
-      }}
-    >
+    <div className="animated-svg" ref={ref}>
       <div
-        style={{
-          width,
-          height,
-          transform: `rotate(${rotation}deg)`,
-          transformOrigin: "center",
-          fill: "#000",
-        }}
-        dangerouslySetInnerHTML={{ __html: svgContent || "" }}
+        className="animated-svg__spin"
+        style={{ width, height, animationDuration: `${duration}s` }}
+        dangerouslySetInnerHTML={{ __html: svgContent }}
       />
     </div>
   );

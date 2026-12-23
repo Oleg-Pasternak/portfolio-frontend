@@ -6,8 +6,6 @@ import { useTransitionRouter } from "next-view-transitions";
 import { triggerPageTransition } from "src/constants/triggerPageTransition";
 import { useRouter } from "next/router";
 import gsap from "gsap";
-import { useMousePosition } from "src/hooks/useMousePosition";
-import { useScrollPosition } from "src/hooks/useScrollPosition";
 
 export function ProjectPreview(props: ProjectItem): ReactElement {
   const [isHovering, setIsHovering] = useState(false);
@@ -15,7 +13,6 @@ export function ProjectPreview(props: ProjectItem): ReactElement {
   const router = useTransitionRouter();
   const nextRouter = useRouter();
   const cardRef = useRef<HTMLDivElement>(null);
-  const mouse = useMousePosition();
 
   // Check if device is mobile
   useEffect(() => {
@@ -33,79 +30,45 @@ export function ProjectPreview(props: ProjectItem): ReactElement {
   }, []);
 
   useEffect(() => {
-    // Only change colors if not on mobile
-    if (!isMobile) {
-      if (isHovering) {
-        document.body.style.color = "#ffffff";
-        document.body.style.backgroundColor =
-          props.backgroundColor || "#ffffff";
-        document.body.style.transition = "background-color 0.5s, color 0.5s";
+    if (isMobile) nextRouter.prefetch(`/project/${props.page.slug}`);
+  }, [isMobile, nextRouter, props.page.slug]);
 
-        nextRouter.prefetch(`/project/${props.page.slug}`);
-      } else {
-        document.body.style.backgroundColor = "";
-        document.body.style.color = "#ffffff";
-        document.body.style.backgroundColor = "#050505";
-      }
-    }
-    if (isMobile) {
-      nextRouter.prefetch(`/project/${props.page.slug}`);
-    }
-    return () => {
-      document.body.style.color = "#050505";
-      document.body.style.backgroundColor = "#fbfbfb";
-    };
-  }, [
-    isHovering,
-    props.backgroundColor,
-    nextRouter,
-    props.page.slug,
-    isMobile,
-  ]);
-
-  // Use mouse position and scroll position for 3D effect
+  // Hovering a card tints the whole page. Phones keep their background.
   useEffect(() => {
-    if (!isHovering || isMobile || !cardRef.current) return;
+    if (!isHovering || isMobile) return;
+    nextRouter.prefetch(`/project/${props.page.slug}`);
+    const { style } = document.body;
+    style.transition = "background-color 0.5s, color 0.5s";
+    style.color = "#ffffff";
+    style.backgroundColor = props.backgroundColor || "#ffffff";
+    return () => {
+      style.backgroundColor = "#050505";
+    };
+  }, [isHovering, isMobile, nextRouter, props.backgroundColor, props.page.slug]);
 
+  // Tilt towards the pointer without re-rendering
+  const tilt = useRef<{ x: gsap.QuickToFunc; y: gsap.QuickToFunc } | null>(null);
+  const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
     const card = cardRef.current;
-    const rect = card.getBoundingClientRect();
-
-    // Calculate mouse position relative to card
-    const x = mouse.x - rect.left;
-    const y = mouse.y - rect.top;
-
-    // Only animate if mouse is inside the card
-    if (x >= 0 && y >= 0 && x <= rect.width && y <= rect.height) {
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-
-      const rotateY = ((x - centerX) / centerX) * 2;
-      const rotateX = -((y - centerY) / centerY) * 2;
-
-      gsap.to(card, {
-        duration: 0.5,
-        rotateX: rotateX,
-        rotateY: rotateY,
-        transformPerspective: 1000,
-        ease: "power2.out",
-        transformStyle: "preserve-3d",
-      });
+    if (isMobile || !card) return;
+    if (!tilt.current) {
+      gsap.set(card, { transformPerspective: 1000 });
+      const options = { duration: 0.5, ease: "power2.out" };
+      tilt.current = {
+        x: gsap.quickTo(card, "rotationX", options),
+        y: gsap.quickTo(card, "rotationY", options),
+      };
     }
-  }, [mouse, isHovering, isMobile]);
+    const rect = card.getBoundingClientRect();
+    tilt.current.x((0.5 - (event.clientY - rect.top) / rect.height) * 4);
+    tilt.current.y(((event.clientX - rect.left) / rect.width - 0.5) * 4);
+  };
 
   // Reset card on mouse leave
   const handleMouseLeave = () => {
     setIsHovering(false);
-    if (cardRef.current) {
-      gsap.to(cardRef.current, {
-        duration: 0.5,
-        rotateX: 0,
-        rotateY: 0,
-        y: 0,
-        transformPerspective: 1000,
-        ease: "power2.out",
-      });
-    }
+    tilt.current?.x(0);
+    tilt.current?.y(0);
   };
 
   return (
@@ -113,6 +76,7 @@ export function ProjectPreview(props: ProjectItem): ReactElement {
       ref={cardRef}
       className="project-preview"
       onMouseEnter={() => setIsHovering(true)}
+      onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{
         transformStyle: "preserve-3d",
