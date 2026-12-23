@@ -7,7 +7,10 @@ module.exports = {
     silenceDeprecations: ['legacy-js-api', 'import'],
   },
   images: {
-    domains: ['res.cloudinary.com', '127.0.0.1'],
+    remotePatterns: [
+      { hostname: 'res.cloudinary.com' },
+      { hostname: '127.0.0.1' },
+    ],
     unoptimized: true,
   },
   output: 'export',

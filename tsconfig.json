@@ -1,18 +1,11 @@
 {
   "compilerOptions": {
     "target": "es2016",
-    "module": "commonjs",
-    "baseUrl": "./",
+    "module": "esnext",
     "paths": {
-      "components": [
-        "./components"
-      ],
-      "pages": [
-        "./pages"
-      ],
-      "constants": [
-        "./constants"
-      ],
+      "src/*": [
+        "./src/*"
+      ]
     },
     "forceConsistentCasingInFileNames": true,
     "strict": true,
@@ -25,10 +18,10 @@
     "allowJs": true,
     "noEmit": true,
     "incremental": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "esModuleInterop": true
   },
   "include": [

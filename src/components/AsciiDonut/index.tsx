@@ -4,7 +4,7 @@ import { AsciiEffect } from 'three-stdlib';
 
 const AsciiDonut: React.FC = () => {
     const containerRef = useRef<HTMLDivElement>(null);
-    const requestRef = useRef<number>();
+    const requestRef = useRef<number | undefined>(undefined);
 
     useEffect(() => {
         if (!containerRef.current) return;

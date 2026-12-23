@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { ParametricGeometry } from "three/examples/jsm/geometries/ParametricGeometry";
+import { ParametricGeometry } from "three/examples/jsm/geometries/ParametricGeometry.js";
 import gsap from "gsap";
 
 // Animation and configuration settings
