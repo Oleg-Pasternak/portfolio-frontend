@@ -1,4 +1,4 @@
-FROM node:18-buster-slim
+FROM node:22-bookworm-slim
 MAINTAINER Oleg Pasternak <oleg@pasternak.work>
 
 RUN apt-get update && apt-get install -y nginx
