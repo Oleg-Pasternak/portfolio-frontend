@@ -18,6 +18,15 @@ You can start editing the page by modifying `pages/index.js`. The page auto-upda
 
 The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
 
+## Content
+
+All content comes from the backend ([portfolio-nodejs](https://github.com/Oleg-Pasternak/portfolio-nodejs)),
+which is read while the site is being built. The address is `BACKEND_GRAPHQL_URL`
+in `.env`; override it in `.env.local` to use a local backend.
+
+The site is a static export, so content edited in the admin appears after the
+next build. If the backend can't be reached, the build fails.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

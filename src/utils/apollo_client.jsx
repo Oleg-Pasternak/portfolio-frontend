@@ -1,9 +1,9 @@
 import { ApolloClient, HttpLink, InMemoryCache } from "@apollo/client";
 
-
+// Only used in getStaticProps/getStaticPaths, so requests happen at build time.
 const client = new ApolloClient({
-    link: new HttpLink({ uri: 'https://backend.karpenko.work/api/graphql/' }),
-    cache: new InMemoryCache(),
+  link: new HttpLink({ uri: process.env.BACKEND_GRAPHQL_URL }),
+  cache: new InMemoryCache(),
 });
 
 export default client;

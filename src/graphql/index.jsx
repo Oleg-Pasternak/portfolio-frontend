@@ -1,8 +1,8 @@
 import { gql } from '@apollo/client';
 
 export const GET_INITIAL_DATA = gql`
-  query($site: String) {
-    settings (site: $site) {
+  query {
+    settings {
       pageIcon
       footerText
       contactEmail
@@ -10,7 +10,7 @@ export const GET_INITIAL_DATA = gql`
       linkedinLink
       favicon
     }
-  landing (site: $site) {
+  landing {
       title
       color1
       color2
@@ -20,6 +20,8 @@ export const GET_INITIAL_DATA = gql`
       advancedHero
       content {
         __typename
+        ...ServicesBlock
+        ...StackOverviewBlock
         ...ProjectsBlock
         ...StackBlock
       }
@@ -40,6 +42,36 @@ export const GET_INITIAL_DATA = gql`
       employer {
         title
         link
+      }
+      backgroundColor
+    }
+  }
+
+  fragment ServicesBlock on ServicesBlock {
+    services {
+      title
+      description
+      page {
+        title
+        slug
+      }
+      previewImage {
+        rendition(format: "webp") {
+          url
+        }
+      }
+      videoPreview {
+        url
+      }
+    }
+  }
+
+  fragment StackOverviewBlock on StackOverviewBlock {
+    title
+    description
+    icons {
+      rendition(format: "webp") {
+        url
       }
     }
   }

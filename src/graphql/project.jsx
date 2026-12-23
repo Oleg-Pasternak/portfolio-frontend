@@ -1,7 +1,7 @@
 import { gql } from '@apollo/client';
 
-export const GET_INITIAL_DATA = gql`
-query($site: String, $slug: String) {
+export const GET_PROJECT_DATA = gql`
+query($slug: String) {
 	project (slug: $slug) {
 		title
 		seoTitle
@@ -28,7 +28,7 @@ query($site: String, $slug: String) {
 			...Description
 		}
 	}
-	settings (site: $site) {
+	settings {
 		pageIcon
 		footerText
 		contactEmail
@@ -99,4 +99,12 @@ fragment Description on Description {
 	text
 }
 
+`;
+
+export const GET_PROJECT_SLUGS = gql`
+	query {
+		projects {
+			slug
+		}
+	}
 `;
