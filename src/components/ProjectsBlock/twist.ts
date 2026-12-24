@@ -63,7 +63,9 @@ export const createTwist = (
     const state = { progress: 0 };
     turn = gsap.to(state, {
       progress: 1,
-      duration: still ? 0 : DURATION,
+      // Not 0: such a tween ends before `turn` is set, and then no other
+      // picture is ever shown.
+      duration: still ? 0.001 : DURATION,
       ease: "none",
       onUpdate: () => {
         draw(state.progress, direction);
