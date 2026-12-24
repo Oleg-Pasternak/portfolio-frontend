@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useEffectEvent, useImperativeHandle, useRef } from "react";
 
 const SHADES = " .:-+*=%@#";
 const FRAME_MS = 1000 / 30;
@@ -19,17 +19,40 @@ const TUBE_CIRCLE = Array.from({ length: TUBE_STEPS }, (_, i) => {
 const CALM_SPEED = 0.0003;
 const PUSH = 0.006;
 
+// As a coin: what pulls its face back to the reader, what slows it down, how far it
+// sways on its own, and how fast it goes over its edge after a tap
+const PULL = 0.000008;
+const FRICTION = 0.0014;
+const SWAY = 0.3;
+const EDGE_SPEED = 0.003;
+
+export interface AsciiDonutHandle {
+  /** The same as a tap on it. */
+  push: () => void;
+}
+
 interface AsciiDonutProps {
   /** Dark letters on a light page: the shadows get the heavy letters, not the light. */
   ink?: boolean;
+  /**
+   * Makes it a coin: it faces the reader until someone pushes it, and this is
+   * called at every half turn. Without it the ring keeps turning.
+   */
+  onFlip?: () => void;
+  ref?: React.Ref<AsciiDonutHandle>;
 }
 
 /** A torus drawn as text, without WebGL. It can be spun by hand. */
-const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
-  const ref = useRef<HTMLPreElement>(null);
+const AsciiDonut = ({ ink = false, onFlip, ref }: AsciiDonutProps) => {
+  const elementRef = useRef<HTMLPreElement>(null);
+  const pushRef = useRef(() => {});
+  const isCoin = Boolean(onFlip);
+  const flip = useEffectEvent(() => onFlip?.());
+
+  useImperativeHandle(ref, () => ({ push: () => pushRef.current() }), []);
 
   useEffect(() => {
-    const element = ref.current;
+    const element = elementRef.current;
     if (!element) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -39,9 +62,11 @@ const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
     let lineHeight = 8;
     let depth = new Float32Array(0);
     let shades = new Uint8Array(0);
-    let angle = 0.6;
-    let speed = CALM_SPEED;
-    let hand: { x: number; time: number } | null = null;
+    let angle = isCoin ? 0 : 0.6;
+    let halfTurns = 0;
+    let face = 0;
+    let speed = isCoin ? 0 : CALM_SPEED;
+    let hand: { x: number; time: number; path: number } | null = null;
     let frame = 0;
     let last = 0;
 
@@ -116,18 +141,46 @@ const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
       element.textContent = text;
     };
 
+    /** The next half begins where the ring is seen from its edge. */
+    const countHalfTurns = () => {
+      const now = Math.round(angle / Math.PI);
+      if (!isCoin || now === halfTurns) return;
+      halfTurns = now;
+      flip();
+    };
+
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       const elapsed = now - last;
       if (elapsed < FRAME_MS - 2) return;
       last = now;
       if (!hand) {
-        angle += Math.min(elapsed, 100) * speed;
-        // Slows down to its own pace after a push
-        speed += (CALM_SPEED - speed) * 0.035;
+        const time = Math.min(elapsed, 100);
+        angle += time * speed;
+        if (isCoin) {
+          face = Math.round(angle / Math.PI) * Math.PI + SWAY * Math.sin(now / 1400);
+          speed -= time * (PULL * (angle - face) + FRICTION * speed);
+        } else {
+          // Slows down to its own pace after a push
+          speed += (CALM_SPEED - speed) * 0.035;
+        }
       }
+      countHalfTurns();
       draw();
     };
+
+    const push = () => {
+      // Without movement, or off the screen, there is no turn to wait for.
+      if (!frame) {
+        flip();
+        return;
+      }
+      // Just hard enough for the next half turn, from wherever the ring is now
+      const edge = (halfTurns + 0.5) * Math.PI;
+      const uphill = PULL * ((edge - face) ** 2 - (angle - face) ** 2);
+      speed = Math.sqrt((EDGE_SPEED + FRICTION * (edge - angle)) ** 2 + uphill);
+    };
+    pushRef.current = push;
 
     const resizeObserver = new ResizeObserver(() => {
       measure();
@@ -137,7 +190,7 @@ const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
 
     const grab = (event: PointerEvent) => {
       element.setPointerCapture(event.pointerId);
-      hand = { x: event.clientX, time: event.timeStamp };
+      hand = { x: event.clientX, time: event.timeStamp, path: 0 };
       speed = 0;
     };
     const turn = (event: PointerEvent) => {
@@ -146,13 +199,25 @@ const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
       const time = Math.max(1, event.timeStamp - hand.time);
       angle += way;
       speed = speed * 0.5 + (way / time) * 0.5;
-      hand = { x: event.clientX, time: event.timeStamp };
-      if (still) draw();
+      const path = hand.path + Math.abs(event.clientX - hand.x);
+      hand = { x: event.clientX, time: event.timeStamp, path };
+      if (still) {
+        countHalfTurns();
+        draw();
+      }
     };
     const release = (event: PointerEvent) => {
+      if (!hand) return;
+      const isTap = event.type === "pointerup" && hand.path < 5;
       // Held still before letting go: no push
-      if (hand && event.timeStamp - hand.time > 90) speed = CALM_SPEED;
+      if (event.timeStamp - hand.time > 90) speed = CALM_SPEED;
       hand = null;
+      if (!isCoin) return;
+      if (isTap) push();
+      if (still) {
+        angle = halfTurns * Math.PI;
+        draw();
+      }
     };
     element.addEventListener("pointerdown", grab);
     element.addEventListener("pointermove", turn);
@@ -162,6 +227,7 @@ const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
     // Spin only while on screen.
     const visibility = new IntersectionObserver(([entry]) => {
       cancelAnimationFrame(frame);
+      frame = 0;
       if (entry.isIntersecting && !still) {
         last = performance.now();
         frame = requestAnimationFrame(tick);
@@ -178,9 +244,9 @@ const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
       element.removeEventListener("pointerup", release);
       element.removeEventListener("pointercancel", release);
     };
-  }, [ink]);
+  }, [ink, isCoin]);
 
-  return <pre ref={ref} className="ascii" aria-hidden="true" />;
+  return <pre ref={elementRef} className="ascii" aria-hidden="true" />;
 };
 
 export default AsciiDonut;

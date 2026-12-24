@@ -1,0 +1,166 @@
+.lost {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-height: 100svh;
+    // The colour starts at the very top, behind the header.
+    margin-top: -25px;
+    padding-top: 25px;
+    color: #ffffff;
+    transition: background-color 0.6s;
+    .header {
+        a span {
+            color: #ffffff;
+        }
+        svg {
+            filter: invert(100%);
+        }
+    }
+    main {
+        display: grid;
+        grid-template-rows: 1fr auto;
+        padding: 0 50px;
+    }
+    a:focus-visible,
+    button:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 4px;
+    }
+
+    // --- The number ---
+    // From margin to margin, or as high as the menu and the texts leave room for.
+    &-number {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        max-width: 3.3em;
+        margin: 0 auto;
+        // The last digit is wider than the room it takes.
+        padding-right: 0.03em;
+        font-family: $titleFont;
+        font-size: max(190px, min((100vw - 100px) / 2.62, (100svh - 314px) / 1.08));
+        user-select: none;
+        // The 4 of this font hangs below its line. With this the box is exactly
+        // as high as the digit, so it can be centred.
+        span {
+            height: 0.913em;
+            font: inherit;
+            line-height: 0.576;
+            letter-spacing: 0;
+        }
+    }
+    &-zero {
+        // A little larger than its room: the ring does not reach the edges.
+        width: 1.08em;
+        height: 1.08em;
+        margin: 0 -0.05em;
+        // The letters grow with the ring, so it always has the same number of them.
+        .ascii {
+            background: none;
+            font-size: max(5px, 0.0155em);
+        }
+    }
+
+    // --- What now ---
+    &-facts {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 30px;
+        padding: 20px 0 40px;
+        border-top: 1px solid rgba(255, 255, 255, 0.4);
+        h1,
+        a {
+            font-family: $defaultFont;
+            font-size: clamp(24px, 3.2vw, 60px);
+            font-weight: 500;
+            line-height: 1.3;
+            letter-spacing: -0.01em;
+        }
+        // Always one line, so that nothing moves when the name changes
+        a {
+            display: block;
+            width: fit-content;
+            max-width: 100%;
+            overflow: hidden;
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-overflow: ellipsis;
+            text-underline-offset: 0.16em;
+            white-space: nowrap;
+            &:hover {
+                color: #ffffff;
+                text-decoration-thickness: 3px;
+            }
+        }
+        p {
+            font-size: 16px;
+            font-weight: 400;
+            letter-spacing: 0;
+            text-wrap: balance;
+        }
+        button {
+            margin-top: 12px;
+            padding: 8px 20px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 30px;
+            background: none;
+            color: #ffffff;
+            font-weight: 500;
+            &:hover {
+                background-color: #ffffff;
+                color: #0c0c0c;
+            }
+        }
+    }
+    &-address {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    @media screen and (max-width: 768px) {
+        main {
+            padding: 0 20px;
+        }
+        &-number {
+            padding-block: 40px;
+            font-size: min((100vw - 40px) / 2.62, 45svh);
+        }
+        &-facts {
+            grid-template-columns: 1fr;
+            gap: 24px;
+            h1,
+            a {
+                font-size: 34px;
+            }
+        }
+    }
+
+    // --- Opening: the ring pushes the digits apart ---
+    @media (prefers-reduced-motion: no-preference) {
+        &-number span {
+            animation: lost-apart 1s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+            &:first-child {
+                --closed: 0.5em;
+            }
+            &:last-child {
+                --closed: -0.5em;
+            }
+        }
+        &-zero {
+            animation: lost-appear 0.6s 0.3s ease-out backwards;
+        }
+    }
+}
+
+@keyframes lost-apart {
+    from {
+        transform: translateX(var(--closed));
+    }
+}
+
+@keyframes lost-appear {
+    from {
+        opacity: 0;
+    }
+}
