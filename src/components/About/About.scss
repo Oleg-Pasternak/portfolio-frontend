@@ -22,6 +22,8 @@
             inset: 0;
             background: none;
             color: #131313;
+            // Grows with the ring on wide screens
+            font-size: max(8px, 0.56vw);
             font-weight: 700;
         }
         p {

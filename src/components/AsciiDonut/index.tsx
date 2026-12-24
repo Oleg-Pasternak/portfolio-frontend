@@ -2,10 +2,9 @@ import React, { useEffect, useRef } from "react";
 
 const SHADES = " .:-+*=%@#";
 const FRAME_MS = 1000 / 30;
-const FONT_SIZE = 8;
-const LINE_HEIGHT = 8;
 
-// Dense enough that neighbouring points leave no empty cells between them.
+// Dense enough for a ring of about 90 letters; a larger one gets small gaps,
+// which are closed after drawing.
 const TUBE_STEPS = 104;
 const RING_STEPS = 320;
 const TUBE = 0.4;
@@ -36,7 +35,8 @@ const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
 
     let columns = 0;
     let rows = 0;
-    let cellWidth = FONT_SIZE * 0.6;
+    let cellWidth = 5;
+    let lineHeight = 8;
     let depth = new Float32Array(0);
     let shades = new Uint8Array(0);
     let angle = 0.6;
@@ -50,8 +50,9 @@ const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
       const range = document.createRange();
       range.selectNodeContents(element);
       cellWidth = range.getBoundingClientRect().width / 50 || cellWidth;
+      lineHeight = parseFloat(getComputedStyle(element).lineHeight) || lineHeight;
       columns = Math.floor(element.clientWidth / cellWidth);
-      rows = Math.floor(element.clientHeight / LINE_HEIGHT);
+      rows = Math.floor(element.clientHeight / lineHeight);
       depth = new Float32Array(columns * rows);
       shades = new Uint8Array(columns * rows);
     };
@@ -61,7 +62,7 @@ const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
       shades.fill(0);
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
-      const zoom = Math.min(columns * cellWidth, rows * LINE_HEIGHT) * (ink ? 1.75 : 1.45);
+      const zoom = Math.min(columns * cellWidth, rows * lineHeight) * (ink ? 1.75 : 1.45);
 
       for (let i = 0; i < RING_STEPS; i++) {
         const ring = (i / RING_STEPS) * Math.PI * 2;
@@ -87,7 +88,7 @@ const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
 
           const near = 1 / (CAMERA_Z - z);
           const column = Math.round(columns / 2 + (x * zoom * near) / cellWidth);
-          const row = Math.round(rows / 2 - (y * zoom * near) / LINE_HEIGHT);
+          const row = Math.round(rows / 2 - (y * zoom * near) / lineHeight);
           if (column < 0 || column >= columns || row < 0 || row >= rows) continue;
           const cell = row * columns + column;
           if (near <= depth[cell]) continue;
@@ -96,6 +97,13 @@ const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
           const weight = ink ? 1.15 - light * 0.85 : light;
           shades[cell] = 1 + Math.round(Math.min(1, weight) * (SHADES.length - 2));
         }
+      }
+
+      // An empty cell between two filled ones is a gap between the points.
+      for (let cell = columns; cell < shades.length - columns; cell++) {
+        if (shades[cell]) continue;
+        if (shades[cell - 1] && shades[cell + 1]) shades[cell] = shades[cell - 1];
+        else if (shades[cell - columns] && shades[cell + columns]) shades[cell] = shades[cell - columns];
       }
 
       let text = "";
@@ -172,14 +180,7 @@ const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
     };
   }, [ink]);
 
-  return (
-    <pre
-      ref={ref}
-      className="ascii"
-      aria-hidden="true"
-      style={{ fontSize: FONT_SIZE, lineHeight: `${LINE_HEIGHT}px` }}
-    />
-  );
+  return <pre ref={ref} className="ascii" aria-hidden="true" />;
 };
 
 export default AsciiDonut;
