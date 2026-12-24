@@ -27,9 +27,15 @@
 
 html {
   margin: 0;
-  overflow: hidden;
-  @media screen and (max-width: 768px) {
-    overflow: auto;
+  overflow: auto;
+  // No scrollbar on larger screens. The page must still be able to scroll: Lenis only
+  // takes care of the mouse wheel, keys and fingers are left to the browser.
+  @media screen and (min-width: 769px) {
+    overflow-x: hidden;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
   &[data-theme="light"] {
     // Apply light theme variables
