@@ -134,27 +134,37 @@ span {
     will-change: opacity;
 }
 
-/* Define styles for the custom cursor */
+/* Custom cursor, moved by src/utils/magneticCursor.ts */
 .cursor {
     position: fixed;
     top: 0;
-    margin-top : -2px;
-    width: 10px;
-    height: 10px;
-    // Follows the text colour. A blend mode here would make the browser
-    // recompose the whole page on every frame.
-    background-color: currentColor;
-    box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.6);
-    border-radius: 50%;
+    left: 0;
     pointer-events: none;
     z-index: 9999;
-    transform: translate(-50%, -50%);
     opacity: 0;
     transition: opacity 0.2s;
-    .enlarged {
-        transform: scale(1.5);
+    // Both follow the text colour. A blend mode here would make the browser
+    // recompose the whole page on every frame.
+    &-dot,
+    &-ring {
+        position: absolute;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.6);
     }
-    @media screen and (max-width: 768px) {
+    &-dot {
+        width: 10px;
+        height: 10px;
+        background-color: currentColor;
+    }
+    &-ring {
+        width: 80px;
+        height: 80px;
+        border: 1px solid currentColor;
+        opacity: 0;
+        // Grey shows on light and dark; see-through keeps the text readable.
+        background-color: rgba(128, 128, 128, 0.25);
+    }
+    @media screen and (max-width: 768px), (hover: none) {
         display: none;
     }
 }
