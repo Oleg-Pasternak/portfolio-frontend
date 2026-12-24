@@ -16,8 +16,17 @@ const TUBE_CIRCLE = Array.from({ length: TUBE_STEPS }, (_, i) => {
   return [Math.cos(angle), Math.sin(angle)];
 });
 
-/** A spinning torus drawn as text, without WebGL. */
-const AsciiDonut: React.FC = () => {
+// Turns per millisecond when nobody touches it, and how hard a hand can push
+const CALM_SPEED = 0.0003;
+const PUSH = 0.006;
+
+interface AsciiDonutProps {
+  /** Dark letters on a light page: the shadows get the heavy letters, not the light. */
+  ink?: boolean;
+}
+
+/** A torus drawn as text, without WebGL. It can be spun by hand. */
+const AsciiDonut = ({ ink = false }: AsciiDonutProps) => {
   const ref = useRef<HTMLPreElement>(null);
 
   useEffect(() => {
@@ -31,6 +40,8 @@ const AsciiDonut: React.FC = () => {
     let depth = new Float32Array(0);
     let shades = new Uint8Array(0);
     let angle = 0.6;
+    let speed = CALM_SPEED;
+    let hand: { x: number; time: number } | null = null;
     let frame = 0;
     let last = 0;
 
@@ -50,7 +61,7 @@ const AsciiDonut: React.FC = () => {
       shades.fill(0);
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
-      const zoom = Math.min(columns * cellWidth, rows * LINE_HEIGHT) * 1.45;
+      const zoom = Math.min(columns * cellWidth, rows * LINE_HEIGHT) * (ink ? 1.75 : 1.45);
 
       for (let i = 0; i < RING_STEPS; i++) {
         const ring = (i / RING_STEPS) * Math.PI * 2;
@@ -82,7 +93,8 @@ const AsciiDonut: React.FC = () => {
           if (near <= depth[cell]) continue;
           depth[cell] = near;
           const light = 0.2 + 0.8 * Math.max(0, (nx2 + ny2 + nz2) * 0.577);
-          shades[cell] = 1 + Math.round(light * (SHADES.length - 2));
+          const weight = ink ? 1.15 - light * 0.85 : light;
+          shades[cell] = 1 + Math.round(Math.min(1, weight) * (SHADES.length - 2));
         }
       }
 
@@ -101,7 +113,11 @@ const AsciiDonut: React.FC = () => {
       const elapsed = now - last;
       if (elapsed < FRAME_MS - 2) return;
       last = now;
-      angle += Math.min(elapsed, 100) * 0.0003;
+      if (!hand) {
+        angle += Math.min(elapsed, 100) * speed;
+        // Slows down to its own pace after a push
+        speed += (CALM_SPEED - speed) * 0.035;
+      }
       draw();
     };
 
@@ -110,6 +126,30 @@ const AsciiDonut: React.FC = () => {
       draw();
     });
     resizeObserver.observe(element);
+
+    const grab = (event: PointerEvent) => {
+      element.setPointerCapture(event.pointerId);
+      hand = { x: event.clientX, time: event.timeStamp };
+      speed = 0;
+    };
+    const turn = (event: PointerEvent) => {
+      if (!hand) return;
+      const way = (event.clientX - hand.x) * PUSH;
+      const time = Math.max(1, event.timeStamp - hand.time);
+      angle += way;
+      speed = speed * 0.5 + (way / time) * 0.5;
+      hand = { x: event.clientX, time: event.timeStamp };
+      if (still) draw();
+    };
+    const release = (event: PointerEvent) => {
+      // Held still before letting go: no push
+      if (hand && event.timeStamp - hand.time > 90) speed = CALM_SPEED;
+      hand = null;
+    };
+    element.addEventListener("pointerdown", grab);
+    element.addEventListener("pointermove", turn);
+    element.addEventListener("pointerup", release);
+    element.addEventListener("pointercancel", release);
 
     // Spin only while on screen.
     const visibility = new IntersectionObserver(([entry]) => {
@@ -125,8 +165,12 @@ const AsciiDonut: React.FC = () => {
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       visibility.disconnect();
+      element.removeEventListener("pointerdown", grab);
+      element.removeEventListener("pointermove", turn);
+      element.removeEventListener("pointerup", release);
+      element.removeEventListener("pointercancel", release);
     };
-  }, []);
+  }, [ink]);
 
   return (
     <pre

@@ -84,3 +84,14 @@ export const GET_PROJECT_SLUGS = gql`
 		}
 	}
 `;
+
+export const GET_PROJECT_TOOLS = gql`
+	query {
+		projects {
+			slug
+			caseStudy {
+				tools
+			}
+		}
+	}
+`;

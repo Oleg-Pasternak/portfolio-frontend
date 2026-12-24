@@ -8,4 +8,9 @@
     color: #fff;
     background-color: #222;
     user-select: none;
+    touch-action: pan-y;
+    cursor: grab;
+    &:active {
+        cursor: grabbing;
+    }
 }

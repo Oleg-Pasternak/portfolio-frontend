@@ -1,6 +1,6 @@
 import type { DocumentNode } from "graphql";
 import { GET_INITIAL_DATA } from "src/graphql/index";
-import { GET_PROJECT_DATA, GET_PROJECT_SLUGS } from "src/graphql/project";
+import { GET_PROJECT_DATA, GET_PROJECT_SLUGS, GET_PROJECT_TOOLS } from "src/graphql/project";
 import type { Landing, Project, ProjectItem, WebsiteSettings } from "src/constants/interfaces";
 import client from "src/utils/apollo_client";
 
@@ -42,4 +42,20 @@ export async function getProjectCards(): Promise<ProjectItem[]> {
     ({ __typename }) => __typename === "ProjectsBlock"
   );
   return block?.projects ?? [];
+}
+
+/** What each project is built with, as written in the admin panel, by slug. */
+export async function getProjectTools(): Promise<Record<string, string[]>> {
+  const { projects } = await query<{
+    projects: { slug: string; caseStudy: { tools: string | null } | null }[];
+  }>(GET_PROJECT_TOOLS);
+  return Object.fromEntries(
+    projects.map(({ slug, caseStudy }) => [
+      slug,
+      (caseStudy?.tools ?? "")
+        .split(",")
+        .map((tool) => tool.trim())
+        .filter(Boolean),
+    ])
+  );
 }
