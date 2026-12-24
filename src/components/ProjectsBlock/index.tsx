@@ -99,7 +99,11 @@ export const ProjectsBlock: React.FC<ProjectsBlockProps> = ({ title, projects })
               </PageLink>
             </div>
           ))}
-          <div className="projects-bands" ref={bandsRef} aria-hidden="true">
+          <div
+            className={resting === null ? "projects-bands is-active" : "projects-bands"}
+            ref={bandsRef}
+            aria-hidden="true"
+          >
             {Array.from({ length: BANDS }, (_, index) => (
               <div key={index} style={{ top: `${(index * 100) / BANDS}%`, height: `calc(${100 / BANDS}% + 1px)` }}>
                 {[0, 1].map((side) => (

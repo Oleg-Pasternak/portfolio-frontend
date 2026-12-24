@@ -111,6 +111,9 @@
         visibility: hidden;
         // The bands share one point of view.
         perspective: inherit;
+        &.is-active {
+            visibility: visible;
+        }
         div {
             position: absolute;
             left: 0;

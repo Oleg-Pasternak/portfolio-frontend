@@ -16,7 +16,8 @@ export interface Twist {
 
 /**
  * `bands` holds one element per band with two pictures in it; `tints` are the
- * two background layers.
+ * two background layers. `onRest` tells which project lies flat, or null from
+ * the start of a turn to its end: that is when the bands have to be on screen.
  */
 export const createTwist = (
   bands: HTMLElement,
@@ -65,7 +66,6 @@ export const createTwist = (
     }
     above.style.backgroundColor = projects[next].color;
     draw(0, direction);
-    bands.style.visibility = "visible";
     onRest(null);
 
     const state = { progress: 0 };
@@ -86,7 +86,6 @@ export const createTwist = (
           start();
           return;
         }
-        bands.style.visibility = "hidden";
         onRest(shown);
       },
     });
