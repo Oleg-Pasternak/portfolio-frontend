@@ -15,7 +15,8 @@ const TUBE_CIRCLE = Array.from({ length: TUBE_STEPS }, (_, i) => {
   return [Math.cos(angle), Math.sin(angle)];
 });
 
-// Turns per millisecond when nobody touches it, and how hard a hand can push
+// Angles are in radians. Its speed per millisecond when nobody touches it (a turn
+// takes 21 seconds), and how far it turns for every pixel a hand moves.
 const CALM_SPEED = 0.0003;
 const PUSH = 0.006;
 
@@ -71,11 +72,13 @@ const AsciiDonut = ({ ink = false, onFlip, ref }: AsciiDonutProps) => {
     let last = 0;
 
     const measure = () => {
-      element.textContent = "0".repeat(50);
+      // As drawn, not as styled: Safari rounds the height of a line to whole pixels.
+      element.textContent = `${"0".repeat(50)}\n`.repeat(50);
       const range = document.createRange();
       range.selectNodeContents(element);
-      cellWidth = range.getBoundingClientRect().width / 50 || cellWidth;
-      lineHeight = parseFloat(getComputedStyle(element).lineHeight) || lineHeight;
+      const drawn = range.getBoundingClientRect();
+      cellWidth = drawn.width / 50 || cellWidth;
+      lineHeight = drawn.height / 50 || lineHeight;
       columns = Math.floor(element.clientWidth / cellWidth);
       rows = Math.floor(element.clientHeight / lineHeight);
       depth = new Float32Array(columns * rows);
@@ -179,10 +182,11 @@ const AsciiDonut = ({ ink = false, onFlip, ref }: AsciiDonutProps) => {
         flip();
         return;
       }
-      // Just hard enough for the next half turn, from wherever the ring is now
+      // Just hard enough for the next half turn, from wherever the ring is now. The
+      // 1.3 is a margin: its speed changes on the way, and the friction with it.
       const edge = (halfTurns + 0.5) * Math.PI;
       const uphill = PULL * ((edge - face) ** 2 - (angle - face) ** 2);
-      speed = Math.sqrt((EDGE_SPEED + FRICTION * (edge - angle)) ** 2 + uphill);
+      speed = Math.sqrt((EDGE_SPEED + 1.3 * FRICTION * (edge - angle)) ** 2 + uphill);
     };
     pushRef.current = push;
 
@@ -193,12 +197,14 @@ const AsciiDonut = ({ ink = false, onFlip, ref }: AsciiDonutProps) => {
     resizeObserver.observe(element);
 
     const grab = (event: PointerEvent) => {
+      // Not with a second finger, nor with a click that opens the menu
+      if (!event.isPrimary || event.button !== 0 || event.ctrlKey) return;
       element.setPointerCapture(event.pointerId);
       hand = { x: event.clientX, time: event.timeStamp, path: 0 };
       speed = 0;
     };
     const turn = (event: PointerEvent) => {
-      if (!hand) return;
+      if (!hand || !event.isPrimary) return;
       const way = (event.clientX - hand.x) * PUSH;
       const time = Math.max(1, event.timeStamp - hand.time);
       angle += way;
@@ -211,7 +217,7 @@ const AsciiDonut = ({ ink = false, onFlip, ref }: AsciiDonutProps) => {
       }
     };
     const release = (event: PointerEvent) => {
-      if (!hand) return;
+      if (!hand || !event.isPrimary) return;
       const isTap = event.type === "pointerup" && hand.path < 5;
       // Held still before letting go: no push
       if (event.timeStamp - hand.time > 90) speed = CALM_SPEED;
@@ -227,6 +233,7 @@ const AsciiDonut = ({ ink = false, onFlip, ref }: AsciiDonutProps) => {
     element.addEventListener("pointermove", turn);
     element.addEventListener("pointerup", release);
     element.addEventListener("pointercancel", release);
+    element.addEventListener("lostpointercapture", release);
 
     // Spin only while on screen.
     const visibility = new IntersectionObserver(([entry]) => {
@@ -247,6 +254,7 @@ const AsciiDonut = ({ ink = false, onFlip, ref }: AsciiDonutProps) => {
       element.removeEventListener("pointermove", turn);
       element.removeEventListener("pointerup", release);
       element.removeEventListener("pointercancel", release);
+      element.removeEventListener("lostpointercapture", release);
     };
   }, [ink, isCoin]);
 

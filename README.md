@@ -42,8 +42,8 @@ Texts and pictures are edited in an admin panel, which is a separate project:
   home page twists like a strip of paper, with the next picture on its back.
 - [HowItWorks](src/components/CaseStudy/HowItWorks): the demos on the project
   pages. The code next to a demo shows its values while you play with it.
-- [AsciiDonut](src/components/AsciiDonut): a ring drawn with letters, without
-  WebGL. It turns on the About page and is the zero on the 404 page.
+- [AsciiDonut](src/components/AsciiDonut): a ring drawn with signs such as # and
+  %, without WebGL. It spins on the About page and is the zero on the 404 page.
 
 All of them follow the visitor's "reduce motion" setting.
 
