@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { ImageProps } from "src/constants/interfaces";
 import gsap from "gsap";
 import { onScrollFrame } from "src/utils/onScrollFrame";
+import { isChangingPage } from "src/utils/pageTransition";
 
 export const WideImage = (props: ImageProps) => {
   const imageRef = useRef<HTMLImageElement>(null);
@@ -18,7 +19,7 @@ export const WideImage = (props: ImageProps) => {
   }, [props.disableParallax]);
 
   useEffect(() => {
-    if (props.disableParallax) {
+    if (props.disableParallax && !isChangingPage()) {
       gsap.fromTo(
         ".wide-image",
         { y: 50, opacity: 0 },

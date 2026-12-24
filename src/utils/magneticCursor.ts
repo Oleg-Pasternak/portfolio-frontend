@@ -2,8 +2,8 @@ import { gsap } from "gsap";
 
 /**
  * The round cursor. Near and over links it grows and is pulled towards the link,
- * and the link moves a little with the pointer. Over pictures that
- * are links it grows more, and the picture shifts slightly.
+ * and the link moves a little with the pointer. Over pictures that are links it
+ * only grows. `data-no-magnet` turns all of it off for a link.
  */
 
 // Links attract from this far, in pixels, and let go a little further away, so
@@ -16,8 +16,6 @@ const PICTURE_WIDTH = 200;
 const RING = { none: 0.1, link: 0.6, picture: 1 };
 const LINK_SHIFT = { share: 0.25, max: 8 };
 const PULL = { share: 0.5, max: 16 };
-const PICTURE_SHIFT = 0.015;
-const PICTURE_SCALE = 1.04;
 
 type Kind = keyof typeof RING;
 
@@ -67,7 +65,7 @@ const linkTarget = (link: HTMLElement): Target => ({
 const findNearLink = (pointer: Point, current: Element | null) => {
   let nearest: HTMLElement | null = null;
   let shortest = Infinity;
-  for (const link of document.querySelectorAll<HTMLElement>("a, button")) {
+  for (const link of document.querySelectorAll<HTMLElement>("a:not([data-no-magnet]), button")) {
     // A button inside a link counts as that link.
     if (link.tagName === "BUTTON" && link.closest("a")) continue;
     const distance = distanceTo(link, pointer);
@@ -83,7 +81,8 @@ const findNearLink = (pointer: Point, current: Element | null) => {
 const findTarget = (at: Element | null, pointer: Point, current: Element | null): Target => {
   const link = at?.closest<HTMLElement>("a") ?? at?.closest<HTMLElement>("button");
   const picture = link?.querySelector<HTMLElement>("img, video");
-  if (isPicture(picture)) return { kind: "picture", element: picture, moving: picture };
+  if (link?.hasAttribute("data-no-magnet")) return NOTHING;
+  if (isPicture(picture)) return { kind: "picture", element: picture, moving: null };
   const attracting = link ?? findNearLink(pointer, current);
   return attracting ? linkTarget(attracting) : NOTHING;
 };
@@ -105,26 +104,24 @@ export const startMagneticCursor = (cursor: HTMLElement) => {
   let target = NOTHING;
   let frame = 0;
 
-  const hold = ({ kind, moving }: Target) => {
-    if (still || !moving || kind !== "link") return;
+  const hold = ({ moving }: Target) => {
+    if (still || !moving) return;
     // CSS transitions of transforms would fight with this movement.
     moving.style.transitionProperty = "color, background-color, border-color, filter";
     // Transforms do nothing on inline text.
     if (getComputedStyle(moving).display === "inline") moving.style.display = "inline-block";
   };
 
-  const release = ({ kind, moving }: Target) => {
+  const release = ({ moving }: Target) => {
     if (still || !moving) return;
     gsap.to(moving, {
       x: 0,
       y: 0,
-      scale: 1,
-      duration: kind === "link" ? 0.7 : 0.5,
-      ease: kind === "link" ? "elastic.out(1, 0.5)" : "power2.out",
+      duration: 0.7,
+      ease: "elastic.out(1, 0.5)",
       overwrite: "auto",
       onComplete: () => {
         gsap.set(moving, { clearProps: "transform" });
-        if (kind !== "link") return;
         moving.style.transitionProperty = "";
         moving.style.display = "";
       },
@@ -147,7 +144,7 @@ export const startMagneticCursor = (cursor: HTMLElement) => {
     const next = findTarget(at, pointer, target.element);
     if (next.element !== target.element) change(next);
 
-    const { kind, moving } = target;
+    const { moving } = target;
     if (still || !moving) {
       moveX(pointer.x);
       moveY(pointer.y);
@@ -157,20 +154,6 @@ export const startMagneticCursor = (cursor: HTMLElement) => {
     const fromX = pointer.x - rect.left - rect.width / 2;
     const fromY = pointer.y - rect.top - rect.height / 2;
 
-    if (kind === "picture") {
-      moveX(pointer.x);
-      moveY(pointer.y);
-      const share = PICTURE_SHIFT * 2;
-      gsap.to(moving, {
-        x: gsap.utils.clamp(-rect.width * PICTURE_SHIFT, rect.width * PICTURE_SHIFT, fromX * share),
-        y: gsap.utils.clamp(-rect.height * PICTURE_SHIFT, rect.height * PICTURE_SHIFT, fromY * share),
-        scale: PICTURE_SCALE,
-        duration: 0.6,
-        ease: "power2.out",
-        overwrite: "auto",
-      });
-      return;
-    }
     // Weaker at the end of its reach, full over the link.
     const strength = Math.max(0.3, 1 - (distanceTo(moving, pointer) / LET_GO) * 0.7);
     const pull = gsap.utils.clamp(-PULL.max * strength, PULL.max * strength);

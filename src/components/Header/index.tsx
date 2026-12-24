@@ -1,8 +1,6 @@
 import { Img } from "src/components/ui/Img";
-import Link from "next/link";
+import { PageLink } from "src/components/ui/PageLink";
 import { Rendition } from "src/constants/interfaces";
-import { useTransitionRouter } from "next-view-transitions";
-import { triggerPageTransition } from "src/constants/triggerPageTransition";
 
 interface HeaderProps {
   logo: {
@@ -14,29 +12,14 @@ interface HeaderProps {
 }
 
 const Header = (props: HeaderProps) => {
-  const router = useTransitionRouter();
   return (
     <header className={props.darkMode ? "header header-dark" : "header"}>
-      <Link
-        href="/"
-        passHref
-        onClick={(e) => {
-          e.preventDefault();
-          router.push(`/`, {
-            onTransitionReady: triggerPageTransition,
-          });
-        }}
-      >
+      <PageLink href="/">
         <Img image={props.logo} svg={true} />
-      </Link>
-      <Link href='/about' onClick={(e) => {
-          e.preventDefault();
-          router.push(`/about`, {
-            onTransitionReady: triggerPageTransition,
-          });
-        }}>
+      </PageLink>
+      <PageLink href="/about">
         <span>ABOUT</span>
-      </Link>
+      </PageLink>
     </header>
   );
 };

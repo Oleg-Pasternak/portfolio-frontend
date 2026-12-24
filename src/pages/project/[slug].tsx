@@ -9,6 +9,7 @@ import { WideImage } from "src/components/ui/WideImage";
 import { GetStaticPropsContext, GetStaticPathsResult } from "next";
 import { useRef, useEffect } from "react";
 import { useRevealer } from "src/hooks/useRevealer";
+import { isChangingPage } from "src/utils/pageTransition";
 import gsap from "gsap";
 
 export default function Project(props: { query_data: ProjectData }) {
@@ -19,7 +20,10 @@ export default function Project(props: { query_data: ProjectData }) {
   const { reveal } = useRevealer();
 
   useEffect(() => {
-    if (pageRef.current) {
+    // A page that slides in is complete already: no second entrance.
+    if (isChangingPage()) {
+      gsap.set(pageRef.current, { opacity: 1 });
+    } else if (pageRef.current) {
       gsap.fromTo(
         pageRef.current,
         { opacity: 0 },

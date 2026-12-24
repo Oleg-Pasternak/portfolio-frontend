@@ -1,17 +1,12 @@
-import Link from "next/link";
 import Image from "next/image";
 import React, { ReactElement, useState, useEffect, useRef } from "react";
 import { ProjectItem } from "src/constants/interfaces";
-import { useTransitionRouter } from "next-view-transitions";
-import { triggerPageTransition } from "src/constants/triggerPageTransition";
-import { useRouter } from "next/router";
+import { PageLink } from "src/components/ui/PageLink";
 import gsap from "gsap";
 
 export function ProjectPreview(props: ProjectItem): ReactElement {
   const [isHovering, setIsHovering] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const router = useTransitionRouter();
-  const nextRouter = useRouter();
   const cardRef = useRef<HTMLDivElement>(null);
 
   // Check if device is mobile
@@ -29,14 +24,9 @@ export function ProjectPreview(props: ProjectItem): ReactElement {
     };
   }, []);
 
-  useEffect(() => {
-    if (isMobile) nextRouter.prefetch(`/project/${props.page.slug}`);
-  }, [isMobile, nextRouter, props.page.slug]);
-
   // Hovering a card tints the whole page. Phones keep their background.
   useEffect(() => {
     if (!isHovering || isMobile) return;
-    nextRouter.prefetch(`/project/${props.page.slug}`);
     // A fixed layer that fades: the page itself is not repainted.
     const tint = document.querySelector<HTMLElement>(".page-tint");
     if (!tint) return;
@@ -45,7 +35,7 @@ export function ProjectPreview(props: ProjectItem): ReactElement {
     return () => {
       tint.style.opacity = "0";
     };
-  }, [isHovering, isMobile, nextRouter, props.backgroundColor, props.page.slug]);
+  }, [isHovering, isMobile, props.backgroundColor]);
 
   // Tilt towards the pointer without re-rendering
   const tilt = useRef<{ x: gsap.QuickToFunc; y: gsap.QuickToFunc } | null>(null);
@@ -81,16 +71,7 @@ export function ProjectPreview(props: ProjectItem): ReactElement {
       onMouseLeave={handleMouseLeave}
       style={{ overflow: "hidden" }}
     >
-      <Link
-        href={`/project/${props.page.slug}`}
-        as={`/project/${props.page.slug}`}
-        onClick={(e) => {
-          e.preventDefault();
-          router.push(`/project/${props.page.slug}`, {
-            onTransitionReady: triggerPageTransition,
-          });
-        }}
-      >
+      <PageLink href={`/project/${props.page.slug}`}>
         <Image
           src={props.previewImage.rendition.url}
           alt="Project Image"
@@ -103,14 +84,11 @@ export function ProjectPreview(props: ProjectItem): ReactElement {
             height: "auto",
           }}
         />
-      </Link>
+      </PageLink>
       <div className="project-preview-description">
-        <Link
-          href={`/project/${props.page.slug}`}
-          as={`/project/${props.page.slug}`}
-        >
+        <PageLink href={`/project/${props.page.slug}`}>
           <p>{props.page.title}</p>
-        </Link>
+        </PageLink>
       </div>
     </div>
   );
