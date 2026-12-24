@@ -17,6 +17,9 @@ module.exports = {
     SITE_COMMIT: commit(),
     SITE_BUILT_AT: new Date().toISOString(),
     CONTENT_API_URL: process.env.BACKEND_GRAPHQL_URL,
+    // The contact form. Set it only to try the form with another backend.
+    CONTACT_API_URL:
+      process.env.CONTACT_API_URL || process.env.BACKEND_GRAPHQL_URL?.replace(/\/graphql\/?$/, '/contact'),
   },
   sassOptions: {
     includePaths: [path.join(__dirname, 'styles')],

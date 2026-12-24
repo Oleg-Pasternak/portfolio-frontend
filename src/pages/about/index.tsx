@@ -1,6 +1,7 @@
 import React from "react";
 import Head from "next/head";
 import AsciiDonut from "src/components/AsciiDonut";
+import { Contact } from "src/components/Contact";
 import Footer from "src/components/Footer";
 import Header from "src/components/Header";
 import { getSiteData, type SiteData } from "src/utils/content";
@@ -47,8 +48,10 @@ const About = (props: { query_data: SiteData }) => {
                   </ul>
                 </div> */}
 			</main>
+			<Contact email={settings.contactEmail} />
 			<Footer
 				footerText={settings.footerText}
+				contactEmail={settings.contactEmail}
 				githubLink={settings.githubLink}
 				linkedinLink={settings.linkedinLink}
 			/>

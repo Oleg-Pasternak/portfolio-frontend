@@ -57,6 +57,7 @@ export default function Project(props: { query_data: ProjectData }) {
           <Boiler pageData={project} />
           <Footer
             footerText={settings.footerText}
+            contactEmail={settings.contactEmail}
             githubLink={settings.githubLink}
             linkedinLink={settings.linkedinLink}
           />

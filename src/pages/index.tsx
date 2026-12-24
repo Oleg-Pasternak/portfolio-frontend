@@ -2,6 +2,7 @@ import Header from "src/components/Header";
 import Head from "src/components/Head";
 import Hero from "src/components/Hero";
 import Boiler from "src/components/_Boiler";
+import { Contact } from "src/components/Contact";
 import Footer from "src/components/Footer";
 import { getSiteData, type SiteData } from "src/utils/content";
 import { WebsiteSettings, Landing } from "src/constants/interfaces";
@@ -71,11 +72,12 @@ export default function Home(props: { query_data: SiteData }) {
           <Boiler
             pageData={landing}
           />
+          <Contact email={settings.contactEmail} />
           <Footer
               footerText={settings.footerText}
+              contactEmail={settings.contactEmail}
               githubLink={settings.githubLink}
               linkedinLink={settings.linkedinLink}
-              darkMode={true}
           />
           <MobiusStrip intro={intro} onFormed={showContent} />
         </>
