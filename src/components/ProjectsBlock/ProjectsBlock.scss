@@ -232,7 +232,45 @@
                 -webkit-line-clamp: 3;
             }
         }
-        // Only the lines: six names do not fit
+    }
+
+    // Phones held sideways: text and picture side by side, everything smaller
+    @media screen and (max-height: 480px) and (min-aspect-ratio: 4/3) {
+        &-stage {
+            grid-template: auto minmax(0, 1fr) auto / minmax(0, 36fr) minmax(0, 64fr);
+            grid-template-areas: 'title title' 'text picture' 'names names';
+            gap: 8px 36px;
+            padding-block: 16px 10px;
+            h2 {
+                font-size: 16px;
+            }
+        }
+        &-texts {
+            align-items: center;
+        }
+        &-text {
+            h3 {
+                font-size: clamp(28px, 4.4vw, 44px);
+            }
+            p {
+                display: block;
+                margin: 8px 0 12px;
+                font-size: min(14px, 3.9svh);
+                line-height: 1.4;
+            }
+        }
+        &-open {
+            padding: 6px 18px;
+            font-size: 14px;
+        }
+        &-picture {
+            // As high as the room between the heading and the lines
+            width: min(100%, (100svh - 98px) * 1.6);
+        }
+    }
+
+    // Only the lines: the names do not fit
+    @media screen and (max-width: 768px), screen and (max-height: 480px) and (min-aspect-ratio: 4/3) {
         &-names {
             gap: 6px;
             button {

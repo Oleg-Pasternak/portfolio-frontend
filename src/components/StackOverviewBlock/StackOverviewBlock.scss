@@ -54,7 +54,10 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            position: absolute;
+            // Below the text, at the right edge
+            align-self: flex-end;
+            margin: auto 0 -20px;
+            white-space: nowrap;
             font-size: 45px;
             font-weight: 500;
             line-height: 150%;
@@ -62,12 +65,16 @@
             color: #ff6620;
             border-radius: 5px;
             transition: all 0.3s ease;
-            right: 0;
-            bottom: -20px;
             text-transform: uppercase;
+            @media screen and (max-width: 1024px) {
+                font-size: 36px;
+            }
             @media screen and (max-width: 768px) {
                 position: relative;
-                margin-top: 30px;
+                bottom: -20px;
+                align-self: auto;
+                margin: 30px 0 0;
+                white-space: normal;
                 font-size: 40px;
             }
             &:hover {
