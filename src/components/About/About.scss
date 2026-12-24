@@ -393,6 +393,13 @@
             align-self: stretch;
         }
     }
+    // On a low screen the cards are taller than the window: stuck, they would hide their end
+    @media screen and (max-height: 500px) {
+        article {
+            position: static;
+            min-height: 0;
+        }
+    }
     @media (prefers-reduced-motion: reduce) {
         &-moves i::after {
             animation: none;
