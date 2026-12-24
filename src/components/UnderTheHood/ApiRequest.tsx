@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import type { TitleAndText } from "src/constants/interfaces";
 
 const QUERIES = {
   "All projects": `{
@@ -20,7 +21,7 @@ type QueryName = keyof typeof QUERIES;
 type Answer = { text: string; note: string };
 
 /** Sends a real request to the site's own backend. */
-export const ApiRequest = () => {
+export const ApiRequest = ({ title, text }: TitleAndText) => {
   const [name, setName] = useState<QueryName>("All projects");
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [loading, setLoading] = useState(false);
@@ -41,9 +42,9 @@ export const ApiRequest = () => {
         signal: AbortSignal.timeout(15000),
       });
       const { data, errors } = await response.json();
-      const text = JSON.stringify(data ?? { errors }, null, 2);
+      const json = JSON.stringify(data ?? { errors }, null, 2);
       const time = Math.round(performance.now() - started);
-      setAnswer({ text, note: `${response.status} in ${time} ms` });
+      setAnswer({ text: json, note: `${response.status} in ${time} ms` });
     } catch {
       setAnswer({ text: "The server did not answer. Please try again.", note: "No answer" });
     }
@@ -52,11 +53,8 @@ export const ApiRequest = () => {
 
   return (
     <div className="hood-tile hood-api">
-      <h3>Ask the server</h3>
-      <p>
-        Content comes from a backend in Node.js with a GraphQL API and an admin panel. This is a real
-        request to it.
-      </p>
+      <h3>{title}</h3>
+      <p>{text}</p>
       <div className="hood-api-queries">
         {(Object.keys(QUERIES) as QueryName[]).map((key) => (
           <button key={key} aria-pressed={key === name} disabled={loading} onClick={() => choose(key)}>

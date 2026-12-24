@@ -7,32 +7,41 @@ import { type ToolProject, Tools } from "src/components/About/Tools";
 import { Contact } from "src/components/Contact";
 import Footer from "src/components/Footer";
 import Header from "src/components/Header";
-import { getProjectCards, getProjectTools, getSiteData } from "src/utils/content";
-import type { WebsiteSettings } from "src/constants/interfaces";
+import { getAbout, getProjectCards, getProjectTools, getSiteData } from "src/utils/content";
+import type { AboutTexts, ContactTexts, WebsiteSettings } from "src/constants/interfaces";
 
 interface AboutProps {
+  about: AboutTexts;
+  contactForm: ContactTexts;
   settings: WebsiteSettings;
   projects: ToolProject[];
 }
 
-const About = ({ settings, projects }: AboutProps) => (
+const About = ({ about, contactForm, settings, projects }: AboutProps) => (
   <div className="about-page">
     <Head>
-      <title>About | Oleg Pasternak</title>
-      <meta
-        name="description"
-        content="Oleg Pasternak, full stack developer in Kyiv, Ukraine: what I work with and how I work."
-      />
+      <title>{about.seoTitle}</title>
+      <meta name="description" content={about.seoDescription} />
       <link rel="icon" href={settings.favicon?.rendition?.url} />
     </Head>
     <Header logo={settings.pageIcon} contactEmail={settings.contactEmail} />
     <main>
-      <Hello />
-      <Story />
-      <Tools projects={projects} />
-      <Rules />
+      <Hello
+        titleFirstLine={about.titleFirstLine}
+        titleSecondLine={about.titleSecondLine}
+        job={about.job}
+        place={about.place}
+      />
+      <Story text={about.story} />
+      <Tools heading={about.toolsHeading} projects={projects} siteTools={about.siteTools} />
+      <Rules
+        heading={about.rulesHeading}
+        speed={about.speed}
+        movement={about.movement}
+        whole={about.whole}
+      />
     </main>
-    <Contact email={settings.contactEmail} />
+    <Contact email={settings.contactEmail} texts={contactForm} />
     <Footer
       footerText={settings.footerText}
       contactEmail={settings.contactEmail}
@@ -45,13 +54,16 @@ const About = ({ settings, projects }: AboutProps) => (
 export default About;
 
 export async function getStaticProps(): Promise<{ props: AboutProps }> {
-  const [{ settings }, cards, tools] = await Promise.all([
+  const [about, { settings, contactForm }, cards, tools] = await Promise.all([
+    getAbout(),
     getSiteData(),
     getProjectCards(),
     getProjectTools(),
   ]);
   return {
     props: {
+      about,
+      contactForm,
       settings,
       projects: cards.map(({ page, previewImage, backgroundColor }) => ({
         slug: page.slug,

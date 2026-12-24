@@ -4,5 +4,11 @@ $container-blur: 20px;
 $transition: all 0.3s ease-in;
 
 $defaultFont: 'ClashDisplay', sans-serif;
-$titleFont: 'Respira', Respira-Black;
+$titleFont: 'Respira', Respira-Black, sans-serif;
 $titleSecondFont: 'THICCCBOI', THICCCBOI-Medium;
+
+// A font size that gets smaller when the longest word is wider than the room it
+// has. Needs src/utils/longestWord.ts on the heading.
+@function fit-word($size, $room) {
+    @return min($size, $room / (var(--longest-word) * 0.62));
+}

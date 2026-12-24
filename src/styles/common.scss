@@ -95,6 +95,11 @@ a {
   box-sizing: border-box;
 }
 
+// The texts come from the admin panel: a very long word must not widen the page.
+h1, h2, h3 {
+    overflow-wrap: break-word;
+}
+
 h1 {
     font-size: 64px;
     font-family: $titleFont;

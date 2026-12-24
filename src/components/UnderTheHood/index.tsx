@@ -1,4 +1,6 @@
 import React, { useEffect, useRef } from "react";
+import type { TitleAndText } from "src/constants/interfaces";
+import { longestWord } from "src/utils/longestWord";
 import { ApiRequest } from "./ApiRequest";
 import { FreezeTest } from "./FreezeTest";
 import { VisitNumbers } from "./VisitNumbers";
@@ -12,10 +14,10 @@ const builtAt = new Date(process.env.SITE_BUILT_AT!).toLocaleString("en-GB", {
   timeZone: "UTC",
 });
 
-const Version = () => (
+const Version = ({ title, text }: TitleAndText) => (
   <div className="hood-tile hood-version">
-    <h3>From commit to live</h3>
-    <p>I push the code. It is checked, built and published without manual steps.</p>
+    <h3>{title}</h3>
+    <p>{text}</p>
     <ol>
       {["Push", "Check", "Build", "Live"].map((stage) => (
         <li key={stage}>{stage}</li>
@@ -27,8 +29,15 @@ const Version = () => (
   </div>
 );
 
+interface UnderTheHoodProps extends TitleAndText {
+  freeze: TitleAndText;
+  visit: TitleAndText;
+  api: TitleAndText;
+  version: TitleAndText;
+}
+
 /** The page shows how it works: everything here is real and can be tried. */
-export const UnderTheHood = () => {
+export const UnderTheHood = ({ title, text, freeze, visit, api, version }: UnderTheHoodProps) => {
   const ref = useRef<HTMLElement>(null);
 
   // Tiles rise in when they are first seen.
@@ -50,17 +59,14 @@ export const UnderTheHood = () => {
   return (
     <section className="hood" id="under-the-hood" ref={ref}>
       <div className="hood-heading">
-        <h2>Under the hood</h2>
-        <p>
-          I am a full stack developer: React and Next.js in front, Node.js behind. You do not have to
-          take my word for it. This page is my work, so open it up and try it.
-        </p>
+        <h2 style={longestWord(title)}>{title}</h2>
+        <p>{text}</p>
       </div>
       <div className="hood-tiles">
-        <FreezeTest />
-        <VisitNumbers />
-        <ApiRequest />
-        <Version />
+        <FreezeTest {...freeze} />
+        <VisitNumbers {...visit} />
+        <ApiRequest {...api} />
+        <Version {...version} />
       </div>
     </section>
   );

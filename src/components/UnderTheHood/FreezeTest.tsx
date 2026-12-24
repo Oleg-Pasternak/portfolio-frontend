@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { startStrip } from "src/components/MobiusStrip/startStrip";
+import type { TitleAndText } from "src/constants/interfaces";
 
 const FREEZE_MS = 2000;
 const LESS_MOTION = "(prefers-reduced-motion: reduce)";
@@ -58,7 +59,7 @@ const SmallStrip = ({ onPage, onFallback }: { onPage: boolean; onFallback?: () =
 };
 
 /** Blocks the page on purpose: one strip stops with it, the other does not. */
-export const FreezeTest = () => {
+export const FreezeTest = ({ title, text }: TitleAndText) => {
   const [state, setState] = useState<"ready" | "frozen" | "done">("ready");
   const [separate, setSeparate] = useState(true);
   const still = useSyncExternalStore(
@@ -82,9 +83,9 @@ export const FreezeTest = () => {
 
   return (
     <div className="hood-tile hood-freeze">
-      <h3>Freeze this page</h3>
+      <h3>{title}</h3>
       <p>
-        The button blocks everything here for two seconds: scrolling, clicks, animations.{" "}
+        {text}{" "}
         {still
           ? "Your device asks for less motion, so the strips stand still."
           : "Watch which strip keeps spinning."}

@@ -1,12 +1,21 @@
 import type { DocumentNode } from "graphql";
+import { GET_ABOUT } from "src/graphql/about";
 import { GET_INITIAL_DATA } from "src/graphql/index";
 import { GET_PROJECT_DATA, GET_PROJECT_SLUGS, GET_PROJECT_TOOLS } from "src/graphql/project";
-import type { Landing, Project, ProjectItem, WebsiteSettings } from "src/constants/interfaces";
+import type {
+  AboutTexts,
+  ContactTexts,
+  Landing,
+  Project,
+  ProjectItem,
+  WebsiteSettings,
+} from "src/constants/interfaces";
 import client from "src/utils/apollo_client";
 
 export interface SiteData {
   settings: WebsiteSettings;
   landing: Landing;
+  contactForm: ContactTexts;
 }
 
 export interface ProjectData {
@@ -26,6 +35,8 @@ async function query<T>(document: DocumentNode, variables = {}): Promise<T> {
 }
 
 export const getSiteData = () => query<SiteData>(GET_INITIAL_DATA);
+
+export const getAbout = async () => (await query<{ about: AboutTexts }>(GET_ABOUT)).about;
 
 export const getProjectData = (slug: string) =>
   query<ProjectData>(GET_PROJECT_DATA, { slug });

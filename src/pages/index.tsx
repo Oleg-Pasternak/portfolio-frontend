@@ -72,7 +72,7 @@ export default function Home(props: { query_data: SiteData }) {
           <Boiler
             pageData={landing}
           />
-          <Contact email={settings.contactEmail} />
+          <Contact email={settings.contactEmail} texts={props.query_data.contactForm} />
           <Footer
               footerText={settings.footerText}
               contactEmail={settings.contactEmail}

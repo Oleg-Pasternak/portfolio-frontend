@@ -9,19 +9,22 @@ export interface ToolProject {
   tools: string[];
 }
 
-const THIS_WEBSITE = {
-  title: "This website",
-  tools: ["React", "Next.js", "TypeScript", "Node.js", "GraphQL", "Payload CMS", "GSAP", "Lenis", "Sass"],
-};
-
 // The same thing can have a longer name in the admin panel.
 const SHORT: Record<string, string> = { "Apollo GraphQL": "GraphQL" };
-const shorten = (tools: string[]) => tools.map((tool) => SHORT[tool] ?? tool);
+const shorten = (tools: string[]) => [...new Set(tools.map((tool) => SHORT[tool] ?? tool))];
+
+interface ToolsProps {
+  heading: string;
+  projects: ToolProject[];
+  /** What this website itself is built with. */
+  siteTools: string[];
+}
 
 /** Pick a tool to see what was made with it. */
-export const Tools = ({ projects }: { projects: ToolProject[] }) => {
+export const Tools = ({ heading, projects, siteTools }: ToolsProps) => {
   const works = projects.map((project) => ({ ...project, tools: shorten(project.tools) }));
-  const all = [...works.flatMap(({ tools }) => tools), ...THIS_WEBSITE.tools];
+  const ownTools = shorten(siteTools);
+  const all = [...works.flatMap(({ tools }) => tools), ...ownTools];
   const countOf = (tool: string) => all.filter((name) => name === tool).length;
   const tools = [...new Set(all)].sort((a, b) => countOf(b) - countOf(a));
   const [picked, setPicked] = useState(tools[0]);
@@ -29,7 +32,7 @@ export const Tools = ({ projects }: { projects: ToolProject[] }) => {
 
   return (
     <section className="tools">
-      <h2>What I work with</h2>
+      <h2>{heading}</h2>
       <div className="tools-columns">
         <div>
           <ul className="tools-names">
@@ -60,9 +63,9 @@ export const Tools = ({ projects }: { projects: ToolProject[] }) => {
               </PageLink>
             </div>
           ))}
-          <div className={`${stateOf(THIS_WEBSITE.tools)} tools-this`}>
+          <div className={`${stateOf(ownTools)} tools-this`}>
             <em>You are here</em>
-            <span>{THIS_WEBSITE.title}</span>
+            <span>This website</span>
           </div>
         </div>
       </div>

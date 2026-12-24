@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import type { AboutTexts } from "src/constants/interfaces";
 
 /** Frames per second in this browser, counted once a second while seen. */
 const FrameRate = () => {
@@ -60,30 +61,18 @@ const Chain = () => (
   </ol>
 );
 
-const RULES = [
-  {
-    title: "Speed comes first",
-    text: "If an effect makes a page stutter, the effect goes. It does not matter how good it looked.",
-    Proof: FrameRate,
-  },
-  {
-    title: "Movement needs a reason",
-    text: "It shows where you are, or what has just changed. Movement that only decorates gets tiring.",
-    Proof: Movement,
-  },
-  {
-    title: "Front and back belong together",
-    text: "A page is only as good as the data behind it. I built both for this website, down to the admin panel.",
-    Proof: Chain,
-  },
-];
+type RulesProps = { heading: string } & Pick<AboutTexts, "speed" | "movement" | "whole">;
 
-/** Three rules, on cards that lie down on each other. */
-export const Rules = () => (
+/** Three rules, on cards that lie down on each other. Each one has its own proof. */
+export const Rules = ({ heading, speed, movement, whole }: RulesProps) => (
   <section className="rules">
-    <h2>How I work</h2>
-    {RULES.map(({ title, text, Proof }) => (
-      <article key={title}>
+    <h2>{heading}</h2>
+    {[
+      { ...speed, Proof: FrameRate },
+      { ...movement, Proof: Movement },
+      { ...whole, Proof: Chain },
+    ].map(({ title, text, Proof }, index) => (
+      <article key={index}>
         <h3>{title}</h3>
         <p className="rules-text">{text}</p>
         <Proof />

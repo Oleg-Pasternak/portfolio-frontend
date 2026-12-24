@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import AsciiDonut from "src/components/AsciiDonut";
+import type { AboutTexts } from "src/constants/interfaces";
+import { longestWord } from "src/utils/longestWord";
 
 const KYIV = "Europe/Kiev";
 
@@ -40,10 +42,12 @@ const KyivClock = () => {
   );
 };
 
-export const Hello = () => (
+type HelloProps = Pick<AboutTexts, "titleFirstLine" | "titleSecondLine" | "job" | "place">;
+
+export const Hello = ({ titleFirstLine, titleSecondLine, job, place }: HelloProps) => (
   <section className="hello">
-    <h1>
-      Hi, <span>I’m Oleg</span>
+    <h1 style={longestWord(`${titleFirstLine} ${titleSecondLine}`)}>
+      {titleFirstLine} <span>{titleSecondLine}</span>
     </h1>
     <div className="hello-donut">
       <AsciiDonut ink />
@@ -52,11 +56,11 @@ export const Hello = () => (
     <dl>
       <div>
         <dt>What I do</dt>
-        <dd>Full stack developer</dd>
+        <dd>{job}</dd>
       </div>
       <div>
         <dt>Where I am</dt>
-        <dd>Kyiv, Ukraine</dd>
+        <dd>{place}</dd>
       </div>
       <div>
         <dt>My time now</dt>

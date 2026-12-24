@@ -12,11 +12,12 @@
     h2 {
         margin: 0 0 60px;
         font-family: $titleFont;
-        font-size: clamp(64px, 11vw, 190px);
+        font-size: fit-word(clamp(64px, 11vw, 190px), calc(100vw - 100px));
         font-weight: 600;
         line-height: 0.95;
         @media screen and (max-width: 768px) {
             margin-bottom: 36px;
+            font-size: fit-word(clamp(64px, 11vw, 190px), calc(100vw - 40px));
         }
     }
     a {
@@ -34,6 +35,7 @@
         font-weight: 500;
         letter-spacing: 0;
         line-height: 1.55;
+        overflow-wrap: break-word;
         p {
             font: inherit;
             letter-spacing: inherit;

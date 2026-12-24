@@ -18,7 +18,8 @@
             flex: 1;
             margin: 0;
             font-family: $titleFont;
-            font-size: clamp(64px, 11vw, 190px);
+            // What the text next to it and the gap leave free.
+            font-size: fit-word(clamp(64px, 11vw, 190px), calc(62vw - 122px));
             font-weight: 600;
             line-height: 0.95;
         }
@@ -30,6 +31,9 @@
         @media screen and (max-width: 768px) {
             display: block;
             margin-bottom: 40px;
+            h2 {
+                font-size: fit-word(clamp(64px, 11vw, 190px), calc(100vw - 40px));
+            }
             p {
                 width: 100%;
                 margin-top: 24px;

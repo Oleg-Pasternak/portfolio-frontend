@@ -1,11 +1,16 @@
 import React, { useState } from "react";
+import type { ContactTexts } from "src/constants/interfaces";
+import { longestWord } from "src/utils/longestWord";
 
-const TOPICS = ["a website", "a web app", "a backend or API", "something else"];
+interface ContactProps {
+  email: string;
+  texts: ContactTexts;
+}
 
 type State = "writing" | "sending" | "sent";
 
 /** A contact form written as a short letter. Messages go to the site's own backend. */
-export const Contact = ({ email }: { email: string }) => {
+export const Contact = ({ email, texts }: ContactProps) => {
   const [state, setState] = useState<State>("writing");
   const [error, setError] = useState("");
   const [sender, setSender] = useState({ name: "", email: "" });
@@ -38,13 +43,12 @@ export const Contact = ({ email }: { email: string }) => {
   };
 
   if (state === "sent") {
+    const thanks = texts.thanksText.replace(/\{(name|email)\}/g, (_, key: "name" | "email") => sender[key]);
     return (
       <section className="contact" id="contact">
-        <h2>Thank you</h2>
+        <h2 style={longestWord(texts.thanksTitle)}>{texts.thanksTitle}</h2>
         <div role="status">
-          <p className="contact-letter">
-            {sender.name}, your message has arrived. I will reply to {sender.email}.
-          </p>
+          <p className="contact-letter">{thanks}</p>
         </div>
         <button className="contact-send" onClick={() => setState("writing")}>
           Write another one
@@ -55,7 +59,7 @@ export const Contact = ({ email }: { email: string }) => {
 
   return (
     <section className="contact" id="contact">
-      <h2>Write to me</h2>
+      <h2 style={longestWord(texts.title)}>{texts.title}</h2>
       <form onSubmit={send}>
         <div className="contact-letter">
           <p>
@@ -65,8 +69,8 @@ export const Contact = ({ email }: { email: string }) => {
           </p>
           <fieldset>
             <legend>What you need</legend>
-            {TOPICS.map((topic, index) => (
-              <label key={topic}>
+            {texts.topics.map((topic, index) => (
+              <label key={index}>
                 <input type="radio" name="topic" value={topic} defaultChecked={index === 0} />
                 <span>{topic}</span>
               </label>

@@ -8,6 +8,7 @@ import { createTwist } from "./twist";
 const BANDS = 28;
 
 interface ProjectsBlockProps {
+  title: string;
   projects: ProjectItem[];
 }
 
@@ -30,7 +31,7 @@ const tintOf = (project: ProjectItem) => project.backgroundColor || "#333333";
  * One project at a time fills the screen. Scrolling twists its picture into the
  * next one, and the background takes that project's colour.
  */
-export const ProjectsBlock: React.FC<ProjectsBlockProps> = ({ projects }) => {
+export const ProjectsBlock: React.FC<ProjectsBlockProps> = ({ title, projects }) => {
   // The project whose picture lies flat; null while it twists.
   const [resting, setResting] = useState<number | null>(0);
   const sectionRef = useRef<HTMLElement>(null);
@@ -76,7 +77,7 @@ export const ProjectsBlock: React.FC<ProjectsBlockProps> = ({ projects }) => {
         <div className="projects-tint" ref={belowRef} style={{ backgroundColor: tintOf(projects[0]) }} />
         <div className="projects-tint" ref={aboveRef} style={{ opacity: 0 }} />
 
-        <h2>Featured work</h2>
+        <h2>{title}</h2>
 
         <div className="projects-texts">
           {projects.map(({ page }, index) => (

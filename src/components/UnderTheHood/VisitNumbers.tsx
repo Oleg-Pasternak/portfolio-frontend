@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
+import type { TitleAndText } from "src/constants/interfaces";
 
 const BARS = 28;
 
 /** Numbers measured in the visitor's own browser. */
-export const VisitNumbers = () => {
+export const VisitNumbers = ({ title, text }: TitleAndText) => {
   const [ready, setReady] = useState("–");
   const [files, setFiles] = useState("–");
   const fpsRef = useRef<HTMLElement>(null);
@@ -61,8 +62,8 @@ export const VisitNumbers = () => {
 
   return (
     <div className="hood-tile hood-visit">
-      <h3>Your visit</h3>
-      <p>Measured in your browser, not in a lab.</p>
+      <h3>{title}</h3>
+      <p>{text}</p>
       <dl>
         <div>
           <dt>seconds until the page was ready</dt>

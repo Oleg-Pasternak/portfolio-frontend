@@ -6,13 +6,12 @@
     padding: 0 50px 36px;
     h1 {
         align-self: center;
-        font-size: clamp(64px, 9.9vw, 200px);
+        font-size: fit-word(clamp(64px, 9.9vw, 200px), calc(50vw - 50px));
         font-weight: 500;
         line-height: 0.92;
         span {
             display: block;
             font: inherit;
-            white-space: nowrap;
         }
     }
     &-donut {
@@ -56,7 +55,7 @@
         min-height: 0;
         padding: 20px 20px 0;
         h1 {
-            font-size: 19.5vw;
+            font-size: fit-word(19.5vw, calc(100vw - 40px));
         }
         &-donut {
             height: 92vw;

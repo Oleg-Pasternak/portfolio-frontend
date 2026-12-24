@@ -23,11 +23,41 @@ export const GET_INITIAL_DATA = gql`
         ...StackOverviewBlock
         ...ProjectsBlock
         ...StackBlock
+        ...UnderTheHoodBlock
       }
+    }
+    contactForm {
+      title
+      topics
+      thanksTitle
+      thanksText
     }
   }
 
+  fragment UnderTheHoodBlock on UnderTheHoodBlock {
+    title
+    text
+    freeze {
+      ...Tile
+    }
+    visit {
+      ...Tile
+    }
+    api {
+      ...Tile
+    }
+    version {
+      ...Tile
+    }
+  }
+
+  fragment Tile on TitleAndText {
+    title
+    text
+  }
+
   fragment ProjectsBlock on ProjectsBlock {
+    title
     projects {
       page {
         title

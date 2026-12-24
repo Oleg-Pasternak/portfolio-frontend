@@ -12,6 +12,35 @@ export interface WebsiteSettings {
     };
 }
 
+export interface TitleAndText {
+  title: string;
+  text: string;
+}
+
+export interface AboutTexts {
+  titleFirstLine: string;
+  titleSecondLine: string;
+  job: string;
+  place: string;
+  story: string;
+  toolsHeading: string;
+  siteTools: string[];
+  rulesHeading: string;
+  speed: TitleAndText;
+  movement: TitleAndText;
+  whole: TitleAndText;
+  seoTitle: string;
+  seoDescription: string;
+}
+
+export interface ContactTexts {
+  title: string;
+  topics: string[];
+  thanksTitle: string;
+  /** {name} and {email} stand for what the person wrote. */
+  thanksText: string;
+}
+
 export interface Landing {
     __typename: string;
     color1: string;
