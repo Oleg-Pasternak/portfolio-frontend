@@ -1,4 +1,4 @@
-import { StripRenderer } from "./renderer";
+import { StripRenderer, type View } from "./renderer";
 
 /**
  * Moves and draws the strip. It never touches the page, so it can run in a
@@ -30,9 +30,20 @@ const MOBILE = {
   spinSpeed: 0.12,
 };
 
-// Per 1/60 s; the step scales them to the time that really passed.
+// The strip always moves in steps of 1/60 s, so its speed is the same on every
+// device. Each frame is drawn between the last two steps, which keeps it smooth
+// at any refresh rate.
 const PHYSICS = { spring: 0.01, damping: 0.9, repel: 0.01, repelDistance: 0.5 };
+// Steps without input after which the points start to slow down, and how long
+// it takes until they stand still. Points held by the pointer could otherwise tremble forever.
+const CALM_AFTER = 90;
+const CALM_STEPS = 120;
 const STEP = 1000 / 60;
+// After a longer pause than this, go on from where the strip was.
+const MAX_CATCH_UP = 100;
+// Share of the remaining way covered in one step.
+const EASE = 1 - Math.exp(-STEP / 80);
+const FOLLOW = 1 - Math.exp(-STEP / 30);
 const CAMERA_Z = 5;
 const CAMERA_TRAVEL = 45;
 
@@ -63,6 +74,8 @@ export class StripEngine {
   private rest: Float32Array;
   private positions: Float32Array;
   private velocity: Float32Array;
+  private previous: Float32Array;
+  private drawn: Float32Array;
 
   private width = 0;
   private height = 0;
@@ -71,13 +84,18 @@ export class StripEngine {
   private slowFrames = 0;
 
   private restZ = CAMERA_Z;
-  private view = { cameraZ: CAMERA_Z, angle: 0, opacity: 1 };
+  private view: View = { cameraZ: CAMERA_Z, angle: 0, opacity: 1 };
+  private previousView: View = { ...this.view };
+  private drawnView: View = { ...this.view };
   private progress = 0;
   private targetOpacity = 1;
   private pointer = { x: 0, y: 0, targetX: 0, targetY: 0, active: false };
   private time = 0;
   private frame = 0;
   private last = 0;
+  private pending = 0;
+  private sinceInput = 0;
+  private moving = false;
   private shown = true;
   private lost = false;
 
@@ -96,6 +114,8 @@ export class StripEngine {
     this.velocity = new Float32Array(count * 3);
     this.shape(0);
     this.positions = this.rest.slice();
+    this.previous = this.rest.slice();
+    this.drawn = this.rest.slice();
 
     const { rest } = this;
     const radii = new Float32Array(count);
@@ -116,7 +136,9 @@ export class StripEngine {
       // On narrow screens, step back until the whole strip fits.
       const fit = (1.62 * StripRenderer.focal * input.height) / input.width;
       const restZ = this.config.balls ? Math.max(CAMERA_Z, fit) : CAMERA_Z;
-      this.view.cameraZ += restZ - this.restZ;
+      for (const view of [this.view, this.previousView, this.drawnView]) {
+        view.cameraZ += restZ - this.restZ;
+      }
       this.restZ = restZ;
       this.resize();
     } else if (input.type === "scroll") {
@@ -146,10 +168,12 @@ export class StripEngine {
     const ratio = Math.min(this.devicePixelRatio, this.config.maxPixelRatio * this.quality);
     this.renderer.resize(this.width, this.height, ratio);
     // A resize clears the canvas, so draw again right away.
-    if (this.view.opacity > 0) this.renderer.draw(this.positions, this.view);
+    if (this.drawnView.opacity > 0) this.renderer.draw(this.drawn, this.drawnView);
   }
 
   private wake() {
+    this.moving = true;
+    this.sinceInput = 0;
     if (this.frame || this.lost || !this.width) return;
     if (this.view.opacity === 0 && this.targetOpacity === 0) return;
     this.last = 0;
@@ -158,46 +182,68 @@ export class StripEngine {
 
   /** Runs only while something moves and the strip is visible. */
   private tick = (now: number) => {
-    const { view, pointer } = this;
     const interval = this.last ? now - this.last : STEP;
-    const elapsed = Math.min(interval, STEP * 3);
     this.last = now;
-    this.time += elapsed / 1000;
     this.adaptQuality(interval);
 
-    const targetZ = this.restZ - this.progress * CAMERA_TRAVEL;
-    const targetAngle = this.progress * Math.PI * 1.5 + this.time * this.spinSpeed;
-    const ease = 1 - Math.exp(-elapsed / 80);
-    view.cameraZ += (targetZ - view.cameraZ) * ease;
-    view.angle += (targetAngle - view.angle) * ease;
-    view.opacity += (this.targetOpacity - view.opacity) * ease;
-    if (Math.abs(this.targetOpacity - view.opacity) < 0.005) view.opacity = this.targetOpacity;
+    this.pending += Math.min(interval, MAX_CATCH_UP);
+    for (; this.pending >= STEP; this.pending -= STEP) {
+      this.previous.set(this.positions);
+      Object.assign(this.previousView, this.view);
+      this.moving = this.advance();
+    }
+    if (!this.moving) this.pending = 0;
+    this.blend(this.moving ? this.pending / STEP : 1);
 
-    // Pointer events arrive unevenly: follow them smoothly.
-    const follow = 1 - Math.exp(-elapsed / 30);
-    pointer.x += (pointer.targetX - pointer.x) * follow;
-    pointer.y += (pointer.targetY - pointer.y) * follow;
-
-    if (this.morphSpeed) this.shape(this.time * this.morphSpeed);
-    // Every frame moves by exactly its own duration, split when it was long.
-    const steps = Math.ceil(elapsed / STEP - 0.25) || 1;
-    let moving = this.morphSpeed > 0 || this.spinSpeed > 0;
-    for (let i = 0; i < steps; i++) moving = this.step(elapsed / STEP / steps) || moving;
-
-    moving =
-      moving ||
-      view.opacity !== this.targetOpacity ||
-      Math.abs(targetZ - view.cameraZ) > 0.001 ||
-      Math.abs(targetAngle - view.angle) > 0.0005 ||
-      Math.abs(pointer.targetX - pointer.x) + Math.abs(pointer.targetY - pointer.y) > 0.001;
-
-    const shown = view.opacity > 0;
-    if (shown) this.renderer.draw(this.positions, view);
+    const shown = this.drawnView.opacity > 0;
+    if (shown) this.renderer.draw(this.drawn, this.drawnView);
     if (shown !== this.shown) this.onShown((this.shown = shown));
 
     const hidden = !shown && this.targetOpacity === 0;
-    this.frame = moving && !hidden ? requestAnimationFrame(this.tick) : 0;
+    this.frame = this.moving && !hidden ? requestAnimationFrame(this.tick) : 0;
   };
+
+  /** Prepares the frame to draw: `amount` of the way from the previous step to the last. */
+  private blend(amount: number) {
+    const { previous, positions, drawn, previousView, view, drawnView } = this;
+    for (let i = 0; i < drawn.length; i++) {
+      drawn[i] = previous[i] + (positions[i] - previous[i]) * amount;
+    }
+    for (const key of ["cameraZ", "angle", "opacity"] as const) {
+      drawnView[key] = previousView[key] + (view[key] - previousView[key]) * amount;
+    }
+  }
+
+  /** Moves everything by one step. Returns whether anything still moves visibly. */
+  private advance() {
+    const { view, pointer } = this;
+    this.time += STEP / 1000;
+    this.sinceInput++;
+
+    const targetZ = this.restZ - this.progress * CAMERA_TRAVEL;
+    const targetAngle = this.progress * Math.PI * 1.5 + this.time * this.spinSpeed;
+    view.cameraZ += (targetZ - view.cameraZ) * EASE;
+    view.angle += (targetAngle - view.angle) * EASE;
+    view.opacity += (this.targetOpacity - view.opacity) * EASE;
+    if (Math.abs(this.targetOpacity - view.opacity) < 0.005) view.opacity = this.targetOpacity;
+
+    // Pointer events arrive unevenly: follow them smoothly.
+    pointer.x += (pointer.targetX - pointer.x) * FOLLOW;
+    pointer.y += (pointer.targetY - pointer.y) * FOLLOW;
+
+    if (this.morphSpeed) this.shape(this.time * this.morphSpeed);
+    const pointsMove = this.movePoints();
+
+    return (
+      pointsMove ||
+      this.morphSpeed > 0 ||
+      this.spinSpeed > 0 ||
+      view.opacity !== this.targetOpacity ||
+      Math.abs(targetZ - view.cameraZ) > 0.001 ||
+      Math.abs(targetAngle - view.angle) > 0.0005 ||
+      Math.abs(pointer.targetX - pointer.x) + Math.abs(pointer.targetY - pointer.y) > 0.001
+    );
+  }
 
   private adaptQuality(interval: number) {
     // A single long gap is a pause, not a slow graphics card.
@@ -230,22 +276,24 @@ export class StripEngine {
     }
   }
 
-  /** Moves the points by `h` sixtieths of a second. Returns whether anything still moves visibly. */
-  private step(h: number) {
+  private movePoints() {
     const { pointer, view, rest, positions, velocity } = this;
-    // Pointer on a sphere 5 units from the camera, in the strip's own rotation.
+    // The line from the camera through the pointer, in the strip's own rotation.
     const dirX = (pointer.x * this.width) / this.height / StripRenderer.focal;
     const dirY = pointer.y / StripRenderer.focal;
-    const scale = 5 / Math.hypot(dirX, dirY, 1);
+    const length = Math.hypot(dirX, dirY, 1);
     const cos = Math.cos(view.angle);
     const sin = Math.sin(view.angle);
-    const px = dirX * scale * cos + dirY * scale * sin;
-    const py = dirY * scale * cos - dirX * scale * sin;
-    const pz = view.cameraZ - scale;
+    const rayX = (dirX * cos + dirY * sin) / length;
+    const rayY = (dirY * cos - dirX * sin) / length;
+    const rayZ = -1 / length;
     const reach = pointer.active ? PHYSICS.repelDistance ** 2 : 0;
-    const spring = PHYSICS.spring * h;
-    const repel = PHYSICS.repel * h;
-    const damping = PHYSICS.damping ** h;
+    const { spring, repel } = PHYSICS;
+    // A strip that moves by itself has no rest to come to.
+    const calm = this.morphSpeed
+      ? 0
+      : Math.min(1, Math.max(0, this.sinceInput - CALM_AFTER) / CALM_STEPS);
+    const damping = PHYSICS.damping * (1 - calm);
 
     let fastest = 0;
     for (let i = 0; i < positions.length; i += 3) {
@@ -253,23 +301,33 @@ export class StripEngine {
       let fy = (rest[i + 1] - positions[i + 1]) * spring;
       let fz = (rest[i + 2] - positions[i + 2]) * spring;
 
-      const dx = positions[i] - px;
-      const dy = positions[i + 1] - py;
-      const dz = positions[i + 2] - pz;
-      const squared = dx * dx + dy * dy + dz * dz;
-      if (squared < reach) {
-        const push = repel / (squared + 0.01) / (Math.sqrt(squared) || 1);
-        fx += dx * push;
-        fy += dy * push;
-        fz += dz * push;
+      // Push points away from that line. Sizes grow with the distance to the
+      // camera, so the push looks the same however far the page is scrolled.
+      const z = positions[i + 2] - view.cameraZ;
+      const along = positions[i] * rayX + positions[i + 1] * rayY + z * rayZ;
+      if (along > 0.1) {
+        const size = along / CAMERA_Z;
+        const dx = (positions[i] - along * rayX) / size;
+        const dy = (positions[i + 1] - along * rayY) / size;
+        const dz = (z - along * rayZ) / size;
+        const squared = dx * dx + dy * dy + dz * dz;
+        if (squared < reach) {
+          // Fades out towards the edge. With a hard edge, points there would
+          // bounce in and out forever and the strip could never rest.
+          const fade = 1 - squared / reach;
+          const push = (repel * size * fade) / (squared + 0.01) / (Math.sqrt(squared) || 1);
+          fx += dx * push;
+          fy += dy * push;
+          fz += dz * push;
+        }
       }
 
       const vx = (velocity[i] = (velocity[i] + fx) * damping);
       const vy = (velocity[i + 1] = (velocity[i + 1] + fy) * damping);
       const vz = (velocity[i + 2] = (velocity[i + 2] + fz) * damping);
-      positions[i] += vx * h;
-      positions[i + 1] += vy * h;
-      positions[i + 2] += vz * h;
+      positions[i] += vx;
+      positions[i + 1] += vy;
+      positions[i + 2] += vz;
       fastest = Math.max(fastest, vx * vx + vy * vy + vz * vz);
     }
     return fastest > 1e-8;
