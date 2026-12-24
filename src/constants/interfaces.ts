@@ -7,9 +7,8 @@ export interface WebsiteSettings {
     pageIcon: {
       rendition: Rendition;
     };
-    favicon: {
-      rendition: Rendition;
-    };
+    /** Address of the picture. */
+    favicon: string;
 }
 
 export interface TitleAndText {

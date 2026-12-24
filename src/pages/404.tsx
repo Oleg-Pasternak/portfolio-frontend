@@ -17,7 +17,7 @@ const NotFoundPage = ({ texts, settings, projects }: NotFoundPageProps) => (
     <Head>
       <title>{`Pasternak | ${texts.title}`}</title>
       <meta name="robots" content="noindex" />
-      <link rel="icon" href={settings.favicon?.rendition?.url} />
+      <link rel="icon" href={settings.favicon} />
     </Head>
     <NotFound texts={texts} projects={projects}>
       <Header logo={settings.pageIcon} contactEmail={settings.contactEmail} />

@@ -44,7 +44,7 @@ export default function Project(props: ProjectPageProps) {
     >
       {project && (
         <>
-          <Head page={project.seoTitle ? project.seoTitle : project.title} />
+          <Head page={project.seoTitle ? project.seoTitle : project.title} pageIcon={settings.favicon} />
           <Header
             logo={settings.pageIcon}
             contactEmail={settings.contactEmail}

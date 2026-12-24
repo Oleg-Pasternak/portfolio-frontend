@@ -22,7 +22,7 @@ const About = ({ about, contactForm, settings, projects }: AboutProps) => (
     <Head>
       <title>{about.seoTitle}</title>
       <meta name="description" content={about.seoDescription} />
-      <link rel="icon" href={settings.favicon?.rendition?.url} />
+      <link rel="icon" href={settings.favicon} />
     </Head>
     <Header logo={settings.pageIcon} contactEmail={settings.contactEmail} />
     <main>
