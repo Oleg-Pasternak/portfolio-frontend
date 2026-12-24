@@ -49,6 +49,14 @@ export const createTwist = (
 
   const start = () => {
     const next = wanted;
+    if (still) {
+      // Less motion is asked for: no turn, just the next picture.
+      shown = next;
+      below.style.backgroundColor = projects[next].color;
+      onRest(shown);
+      return;
+    }
+
     const direction = next > shown ? 1 : -1;
     for (const strip of strips) {
       [shown, next].forEach((project, side) => {
@@ -63,9 +71,7 @@ export const createTwist = (
     const state = { progress: 0 };
     turn = gsap.to(state, {
       progress: 1,
-      // Not 0: such a tween ends before `turn` is set, and then no other
-      // picture is ever shown.
-      duration: still ? 0.001 : DURATION,
+      duration: DURATION,
       ease: "none",
       onUpdate: () => {
         draw(state.progress, direction);
