@@ -17,7 +17,7 @@ Texts and pictures are edited in an admin panel, which is a separate project:
 
 | "Under the hood": tests that run on the page itself | The About page |
 | :-------------------------------------------------: | :------------: |
-| ![Two spinning strips and the numbers of the current visit](docs/screenshots/under-the-hood.jpg) | ![The words "Hi, I'm Oleg" next to a ring drawn with letters](docs/screenshots/about.jpg) |
+| ![Two spinning strips and the numbers of the current visit](docs/screenshots/under-the-hood.jpg) | ![The words "Hi, I'm Oleg" next to a ring drawn with signs such as # and %](docs/screenshots/about.jpg) |
 
 <p align="center">
   <img src="docs/screenshots/phone-home.jpg" width="24%" alt="The home page on a phone">
@@ -92,6 +92,8 @@ A few texts are part of the code:
   ([About](src/components/About)) and in the "Under the hood" section of the home
   page ([UnderTheHood](src/components/UnderTheHood)). The headings and texts next
   to them are in the admin.
+- The name and the city with its clock in the footer
+  ([Footer](src/components/Footer)).
 - Labels and buttons, such as "Send message". They are in the component that
   shows them.
 
@@ -109,7 +111,8 @@ A few texts are part of the code:
 
 ### Add a new kind of section to the home page
 
-1. Add it to the backend as a new block, and deploy the backend.
+1. Add it to the backend as a new block, together with its type in the GraphQL
+   API, and deploy the backend.
 2. Add the section to the **Landing page** in the admin. The site skips a section
    it doesn't know yet.
 3. Add its fields to the query in [src/graphql/index.jsx](src/graphql/index.jsx).
@@ -147,7 +150,8 @@ after a change. A finished site keeps the old values until the next
 `npm run build`.
 
 To use a local backend, start portfolio-nodejs on your computer (its README says
-how) and add this line. The contact form then uses the local backend too.
+how) and add this line. The contact form then uses the local backend too, unless
+`CONTACT_API_URL` is set.
 
 ```bash
 BACKEND_GRAPHQL_URL=http://localhost:3000/api/graphql
