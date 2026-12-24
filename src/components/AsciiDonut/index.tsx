@@ -124,11 +124,15 @@ const AsciiDonut = ({ ink = false, onFlip, ref }: AsciiDonutProps) => {
         }
       }
 
-      // An empty cell between two filled ones is a gap between the points.
-      for (let cell = columns; cell < shades.length - columns; cell++) {
-        if (shades[cell]) continue;
-        if (shades[cell - 1] && shades[cell + 1]) shades[cell] = shades[cell - 1];
-        else if (shades[cell - columns] && shades[cell + columns]) shades[cell] = shades[cell - columns];
+      // A cell that is empty, or clearly behind both cells beside it, is a gap
+      // between the points: it gets the letter of its neighbour.
+      for (let cell = columns; cell < depth.length - columns; cell++) {
+        const behind = depth[cell] + 0.01;
+        let source = cell;
+        if (depth[cell - 1] > behind && depth[cell + 1] > behind) source = cell - 1;
+        else if (depth[cell - columns] > behind && depth[cell + columns] > behind) source = cell - columns;
+        depth[cell] = depth[source];
+        shades[cell] = shades[source];
       }
 
       let text = "";
