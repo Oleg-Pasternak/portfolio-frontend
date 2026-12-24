@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { StripEngine, type StripInput, type StripOptions } from "./engine";
+import { StripEngine, type StripEvent, type StripInput, type StripOptions } from "./engine";
 import type { WorkerInput, WorkerOutput } from "./worker";
 
 const MOBILE_QUERY = "(max-width: 768px)";
@@ -11,7 +11,11 @@ const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
  * otherwise on the main thread. Creates its own canvas, because a canvas that
  * was handed to a worker can never be used again.
  */
-function startStrip(host: HTMLElement, options: StripOptions, onFailed: () => void) {
+function startStrip(
+  host: HTMLElement,
+  options: StripOptions,
+  onEvent: (event: StripEvent | "failed") => void
+) {
   let canvas: HTMLCanvasElement;
   let worker: Worker | undefined;
   let engine: StripEngine | undefined;
@@ -23,20 +27,17 @@ function startStrip(host: HTMLElement, options: StripOptions, onFailed: () => vo
     canvas = document.createElement("canvas");
     host.append(canvas);
   };
-  const onShown = (shown: boolean) => {
-    canvas.style.visibility = shown ? "" : "hidden";
-  };
 
   const startHere = () => {
     worker?.terminate();
     worker = undefined;
     newCanvas();
     try {
-      engine = new StripEngine(canvas, options, onShown);
+      engine = new StripEngine(canvas, options, onEvent);
       latest.forEach((input) => engine?.handle(input));
     } catch (error) {
       console.warn("Möbius strip is not shown:", error);
-      onFailed();
+      onEvent("failed");
     }
   };
 
@@ -45,8 +46,8 @@ function startStrip(host: HTMLElement, options: StripOptions, onFailed: () => vo
     try {
       worker = new Worker(new URL("./worker.ts", import.meta.url));
       worker.onmessage = ({ data }: MessageEvent<WorkerOutput>) => {
-        if (data.type === "failed") startHere();
-        else onShown(data.shown);
+        if (data === "failed") startHere();
+        else onEvent(data);
       };
       // The worker's script could not be loaded.
       worker.onerror = startHere;
@@ -74,7 +75,15 @@ function startStrip(host: HTMLElement, options: StripOptions, onFailed: () => vo
   };
 }
 
-const MobiusStrip: React.FC = () => {
+interface MobiusStripProps {
+  /** Let the points whirl in first. Read once, when the strip starts. */
+  intro?: boolean;
+  /** The strip has its shape: right away without an opening. Keep it stable. */
+  onFormed?: () => void;
+}
+
+const MobiusStrip: React.FC<MobiusStripProps> = ({ intro = false, onFormed }) => {
+  const introRef = useRef(intro);
   const hostRef = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState<boolean | null>(null);
 
@@ -91,9 +100,22 @@ const MobiusStrip: React.FC = () => {
     if (!host || isMobile === null) return;
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const strip = startStrip(host, { isMobile, still }, () => {
-      // Without the light strip behind it, dark text needs the light background.
-      if (!isMobile) document.body.style.backgroundColor = "";
+    // The host has the strip's background colour, so it hides with the strip.
+    const show = (shown: boolean) => {
+      host.style.visibility = shown ? "" : "hidden";
+    };
+    let failed = false;
+
+    // Nobody sees the opening on a page that opens further down.
+    const playIntro = introRef.current && window.scrollY < 50;
+    const strip = startStrip(host, { isMobile, still, intro: playIntro }, (event) => {
+      if (event === "shown" || event === "hidden") {
+        show(event === "shown");
+        return;
+      }
+      failed = event === "failed";
+      introRef.current = false;
+      onFormed?.();
     });
 
     let width = 0;
@@ -113,6 +135,8 @@ const MobiusStrip: React.FC = () => {
       if (!isMobile && opacity < 0.5 !== dark) {
         dark = !dark;
         document.body.style.color = dark ? "#fff" : "";
+        // Without a strip that fades, its plain background goes with the text.
+        if (failed) show(!dark);
       }
 
       // Further down the page nothing changes for a hidden strip.
@@ -162,6 +186,7 @@ const MobiusStrip: React.FC = () => {
 
     return () => {
       strip.stop();
+      show(true);
       observer.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onPointer);
@@ -170,7 +195,7 @@ const MobiusStrip: React.FC = () => {
       window.removeEventListener("pointercancel", onRelease);
       if (!isMobile) document.body.style.color = "";
     };
-  }, [isMobile]);
+  }, [isMobile, onFormed]);
 
   return <div ref={hostRef} className="mobius" aria-hidden="true" />;
 };

@@ -7,6 +7,11 @@
     // Not dvh: the strip must not resize when a phone's address bar hides.
     height: 100vh;
     pointer-events: none;
+    // The strip's own background, there from the first paint.
+    background-color: #d9d9d9;
+    @media screen and (max-width: 768px) {
+        background-color: #000;
+    }
     canvas {
         display: block;
         width: 100%;

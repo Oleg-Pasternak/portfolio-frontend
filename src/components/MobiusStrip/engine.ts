@@ -51,11 +51,34 @@ const CAMERA_TRAVEL = 45;
 const SLOW_FRAME = 22;
 const SLOW_FRAMES = 40;
 
+// The opening: points spiral in from outside the screen and keep whirling for a
+// moment while they form the strip. Each point has its own start and speed.
+const INTRO_STEPS = 210;
+const INTRO_TURN = Math.PI * 2.2;
+const INTRO_SPREAD = 4.5;
+// As shares of the opening: the latest start, and the fastest and slowest trip.
+const INTRO_DELAY = 0.2;
+const INTRO_FASTEST = 0.4;
+const INTRO_SLOWEST = 0.8;
+// From this share on the strip has its shape and the page can show the rest.
+const INTRO_FORMED = 0.55;
+
+/** The same scattered number from 0 to 1 for the same point every time. */
+const scatter = (point: number, seed: number) => {
+  const value = Math.sin(point * 12.9898 + seed * 78.233) * 43758.5453;
+  return value - Math.floor(value);
+};
+
 export interface StripOptions {
   isMobile: boolean;
   /** Reduced motion: no movement of its own. */
   still: boolean;
+  /** Play the opening. */
+  intro: boolean;
 }
+
+/** What the strip tells the page. `formed` comes right away without an opening. */
+export type StripEvent = "formed" | "shown" | "hidden";
 
 /** Everything the page tells the strip. */
 export type StripInput =
@@ -95,6 +118,8 @@ export class StripEngine {
   private last = 0;
   private pending = 0;
   private sinceInput = 0;
+  private introStep: number;
+  private formed = false;
   private moving = false;
   private shown = true;
   private lost = false;
@@ -102,12 +127,13 @@ export class StripEngine {
   /** Throws when WebGL is not available. */
   constructor(
     private canvas: HTMLCanvasElement | OffscreenCanvas,
-    { isMobile, still }: StripOptions,
-    private onShown: (shown: boolean) => void
+    { isMobile, still, intro }: StripOptions,
+    private emit: (event: StripEvent) => void
   ) {
     const config = (this.config = isMobile ? MOBILE : DESKTOP);
     this.morphSpeed = still ? 0 : config.morphSpeed;
     this.spinSpeed = still ? 0 : config.spinSpeed;
+    this.introStep = intro && !still ? 0 : INTRO_STEPS;
 
     const count = (config.segments + 1) * (config.rings + 1);
     this.rest = new Float32Array(count * 3);
@@ -126,6 +152,7 @@ export class StripEngine {
     this.renderer = new StripRenderer(canvas, radii, config.balls);
     canvas.addEventListener("webglcontextlost", this.onContextLost);
     canvas.addEventListener("webglcontextrestored", this.onContextRestored);
+    this.whirl(0);
   }
 
   handle(input: StripInput) {
@@ -197,7 +224,11 @@ export class StripEngine {
 
     const shown = this.drawnView.opacity > 0;
     if (shown) this.renderer.draw(this.drawn, this.drawnView);
-    if (shown !== this.shown) this.onShown((this.shown = shown));
+    if (shown !== this.shown) this.emit((this.shown = shown) ? "shown" : "hidden");
+    if (!this.formed && this.introStep >= INTRO_STEPS * INTRO_FORMED) {
+      this.formed = true;
+      this.emit("formed");
+    }
 
     const hidden = !shown && this.targetOpacity === 0;
     this.frame = this.moving && !hidden ? requestAnimationFrame(this.tick) : 0;
@@ -209,8 +240,30 @@ export class StripEngine {
     for (let i = 0; i < drawn.length; i++) {
       drawn[i] = previous[i] + (positions[i] - previous[i]) * amount;
     }
+    this.whirl(amount);
     for (const key of ["cameraZ", "angle", "opacity"] as const) {
       drawnView[key] = previousView[key] + (view[key] - previousView[key]) * amount;
+    }
+  }
+
+  /** Moves the points to draw to where they are in the opening. */
+  private whirl(amount: number) {
+    if (this.introStep >= INTRO_STEPS) return;
+    const { drawn } = this;
+    const progress = Math.max(0, this.introStep - 1 + amount) / INTRO_STEPS;
+    for (let i = 0, point = 0; i < drawn.length; i += 3, point++) {
+      const delay = scatter(point, 1) * INTRO_DELAY;
+      const trip = INTRO_FASTEST + scatter(point, 2) * (INTRO_SLOWEST - INTRO_FASTEST);
+      const left = 1 - Math.min(1, Math.max(0, progress - delay) / trip);
+      // Both slow down softly; the shape closes before the turning ends.
+      const spread = 1 + INTRO_SPREAD * left ** 4;
+      const turn = -INTRO_TURN * (0.8 + 0.4 * scatter(point, 3)) * left ** 3;
+      const cos = Math.cos(turn) * spread;
+      const sin = Math.sin(turn) * spread;
+      const x = drawn[i];
+      const y = drawn[i + 1];
+      drawn[i] = x * cos - y * sin;
+      drawn[i + 1] = x * sin + y * cos;
     }
   }
 
@@ -219,6 +272,7 @@ export class StripEngine {
     const { view, pointer } = this;
     this.time += STEP / 1000;
     this.sinceInput++;
+    if (this.introStep < INTRO_STEPS) this.introStep++;
 
     const targetZ = this.restZ - this.progress * CAMERA_TRAVEL;
     const targetAngle = this.progress * Math.PI * 1.5 + this.time * this.spinSpeed;
@@ -236,6 +290,7 @@ export class StripEngine {
 
     return (
       pointsMove ||
+      this.introStep < INTRO_STEPS ||
       this.morphSpeed > 0 ||
       this.spinSpeed > 0 ||
       view.opacity !== this.targetOpacity ||

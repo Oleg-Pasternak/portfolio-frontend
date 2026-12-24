@@ -5,16 +5,16 @@ import Boiler from "src/components/_Boiler";
 import Footer from "src/components/Footer";
 import { getSiteData, type SiteData } from "src/utils/content";
 import { WebsiteSettings, Landing } from "src/constants/interfaces";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useState } from "react";
 import MobiusStrip from "src/components/MobiusStrip";
-import { useRevealer } from "src/hooks/useRevealer";
+
+// The opening plays once per visit, not each time someone returns to this page.
+let introPlayed = false;
 
 export default function Home(props: { query_data: SiteData }) {
   const settings: WebsiteSettings = props.query_data.settings;
   const landing: Landing = props.query_data.landing;
   let darkMode = landing.darkMode;
-  const revealRef = useRef<HTMLDivElement>(null);
-  const { reveal } = useRevealer();
 
   useEffect(() => {
     document.documentElement.setAttribute(
@@ -23,11 +23,25 @@ export default function Home(props: { query_data: SiteData }) {
     );
   }, [darkMode]);
 
+  // The strip whirls in alone, then the title and the menu appear.
+  const [intro] = useState(!introPlayed);
+  const [contentShown, setContentShown] = useState(introPlayed);
+
+  const showContent = useCallback(() => {
+    introPlayed = true;
+    setContentShown(true);
+  }, []);
+
   useEffect(() => {
-    if (revealRef.current) {
-      reveal(revealRef.current);
-    }
-  }, [reveal]);
+    if (!intro) return;
+    // Never keep the page waiting for the strip, or for someone who scrolls.
+    const timeout = setTimeout(showContent, 4000);
+    window.addEventListener("scroll", showContent, { passive: true, once: true });
+    return () => {
+      clearTimeout(timeout);
+      window.removeEventListener("scroll", showContent);
+    };
+  }, [intro, showContent]);
 
   useEffect(() => {
     document.body.style.backgroundColor = "#050505";
@@ -37,10 +51,9 @@ export default function Home(props: { query_data: SiteData }) {
   }, []);
 
   return (
-    <div className="main-container">
+    <div className={contentShown ? "main-container" : "main-container intro"}>
       {landing && (
         <>
-          <div ref={revealRef} className="reveal" />
           <Head
             page={landing.seoTitle ? landing.seoTitle : landing.title}
             pageIcon={settings.favicon}
@@ -64,7 +77,7 @@ export default function Home(props: { query_data: SiteData }) {
               linkedinLink={settings.linkedinLink}
               darkMode={true}
           />
-          <MobiusStrip />
+          <MobiusStrip intro={intro} onFormed={showContent} />
         </>
       )}
     </div>

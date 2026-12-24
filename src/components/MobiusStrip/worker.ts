@@ -1,11 +1,11 @@
-import { StripEngine, type StripInput, type StripOptions } from "./engine";
+import { StripEngine, type StripEvent, type StripInput, type StripOptions } from "./engine";
 
 export type WorkerInput =
   | { type: "start"; canvas: OffscreenCanvas; options: StripOptions }
   | StripInput;
 
-/** What the page hears back: not possible here, or shown/hidden. */
-export type WorkerOutput = { type: "failed" } | { type: "shown"; shown: boolean };
+/** What the page hears back; `failed` means the strip cannot run in a worker here. */
+export type WorkerOutput = "failed" | StripEvent;
 
 // The project's types describe a page; a worker's postMessage takes only the message.
 const reply = (message: WorkerOutput) =>
@@ -21,8 +21,8 @@ self.addEventListener("message", ({ data }: MessageEvent<WorkerInput>) => {
   try {
     // Some browsers have canvases in workers, but no frames to draw them on.
     if (typeof requestAnimationFrame !== "function") throw new Error("No animation frames");
-    engine = new StripEngine(data.canvas, data.options, (shown) => reply({ type: "shown", shown }));
+    engine = new StripEngine(data.canvas, data.options, reply);
   } catch {
-    reply({ type: "failed" });
+    reply("failed");
   }
 });

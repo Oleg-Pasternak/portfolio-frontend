@@ -212,6 +212,19 @@ button {
   }
 }
 
+// Home page opening: the title and the menu wait until the strip has formed.
+.main-container {
+  > .header,
+  > .hero {
+    transition: opacity 0.9s ease-out;
+  }
+  &.intro > .header,
+  &.intro > .hero {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 .reveal {
   position: fixed;
   top: 0;
