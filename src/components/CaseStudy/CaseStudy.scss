@@ -251,6 +251,24 @@
         li.case-appear {
             transition: none;
         }
+        // The rows do not slide, so every picture has to fit on the page.
+        &-rows {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            padding: 0 50px 130px;
+            @media screen and (max-width: 768px) {
+                grid-template-columns: 1fr;
+                gap: 12px;
+                padding: 0 20px 70px;
+            }
+        }
+        &-row {
+            display: contents;
+            img {
+                width: 100%;
+            }
+        }
     }
 
     @media screen and (max-width: 768px) {
