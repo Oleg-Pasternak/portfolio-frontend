@@ -1,0 +1,213 @@
+.skill {
+    // Sizes inside follow the card's width, so phones get the same picture.
+    container-type: inline-size;
+    width: 100%;
+    color: #f1f1f1;
+
+    &-picture {
+        aspect-ratio: 7 / 4;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-radius: 5cqw;
+        background-color: #0c0c0c;
+    }
+
+    // Everything waits in its first frame until the card is seen.
+    i, span {
+        animation-play-state: paused !important;
+    }
+    &-live i, &-live span {
+        animation-play-state: running !important;
+    }
+
+    &-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 24px 0 0;
+        padding: 0;
+        list-style: none;
+        li {
+            padding: 6px 14px;
+            border: 1px solid #4a4a4a;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+    }
+
+    // --- Frontend: one layout on three screens ---
+    &-devices {
+        display: flex;
+        align-items: flex-end;
+        gap: 3cqw;
+    }
+    &-device {
+        display: flex;
+        flex-direction: column;
+        gap: 1.4cqw;
+        padding: 2cqw;
+        border: 1px solid #4a4a4a;
+        border-radius: 2cqw;
+        &-desktop { width: 46cqw; height: 32cqw; }
+        &-tablet { width: 19cqw; height: 25cqw; }
+        &-phone { width: 11cqw; height: 20cqw; padding: 1.4cqw; }
+        &-cards {
+            flex: 1;
+            display: flex;
+            gap: 1.4cqw;
+            .skill-block {
+                flex: 1;
+                height: auto;
+                &:nth-child(1) { animation-delay: 0.5s; }
+                &:nth-child(2) { animation-delay: 0.7s; }
+                &:nth-child(3) { animation-delay: 0.9s; }
+            }
+        }
+        &-tablet &-cards .skill-block:nth-child(3) { display: none; }
+        &-phone &-cards { flex-direction: column; }
+    }
+    &-block {
+        display: block;
+        flex-shrink: 0;
+        height: 1.6cqw;
+        border-radius: 0.8cqw;
+        background-color: #3a3a3a;
+        animation: skill-appear 6s ease-out infinite both;
+        &-title {
+            width: 62%;
+            height: 3.4cqw;
+            background-color: var(--selection-color);
+        }
+        &-text {
+            width: 85%;
+            animation-delay: 0.25s;
+        }
+    }
+
+    // --- Backend: a question and its answer ---
+    &-code {
+        display: flex;
+        gap: 5cqw;
+        pre {
+            margin: 0;
+            font-family: ui-monospace, Menlo, Consolas, monospace;
+        }
+        span {
+            display: block;
+            font-size: 2.7cqw;
+            line-height: 1.75;
+            letter-spacing: 0;
+            animation: skill-appear 8s ease-out infinite both;
+        }
+        pre + pre {
+            padding-left: 5cqw;
+            border-left: 1px solid #333333;
+            color: var(--selection-color);
+        }
+    }
+
+    // --- Performance: the page's own frame rate ---
+    &-meter {
+        width: 100%;
+        padding: 0 7cqw;
+        .skill-picture & p {
+            margin: 0 0 3cqw;
+            font-size: 3.4cqw;
+            letter-spacing: 0;
+            color: #b5b5b5;
+        }
+        strong {
+            display: inline-block;
+            min-width: 2ch;
+            margin-right: 1cqw;
+            font-size: 13cqw;
+            font-weight: 500;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            color: #ffffff;
+        }
+        &-bars {
+            display: flex;
+            gap: 0.8cqw;
+            height: 17cqw;
+            i {
+                flex: 1;
+                border-radius: 0.4cqw;
+                background-color: var(--selection-color);
+                transform: scaleY(0.03);
+                transform-origin: bottom;
+                transition: transform 0.25s linear;
+            }
+        }
+    }
+
+    // --- Delivery: from a commit to the live site ---
+    &-stages {
+        display: flex;
+        width: 88%;
+        div {
+            flex: 1;
+            position: relative;
+            text-align: center;
+            // The line to the next stage
+            &:not(:last-child)::after {
+                content: '';
+                position: absolute;
+                top: 5cqw;
+                left: calc(50% + 6.5cqw);
+                right: calc(-50% + 6.5cqw);
+                height: 1px;
+                background-color: #4a4a4a;
+            }
+        }
+        i {
+            display: block;
+            position: relative;
+            width: 10cqw;
+            height: 10cqw;
+            margin: 0 auto 3cqw;
+            border: 1px solid #4a4a4a;
+            border-radius: 50%;
+            animation: none;
+            &::before {
+                content: '';
+                position: absolute;
+                inset: 2cqw;
+                border-radius: 50%;
+                background-color: var(--selection-color);
+                animation: skill-appear 6s ease-out infinite both paused;
+                animation-delay: calc(var(--stage) * 0.8s);
+            }
+        }
+        span {
+            font-size: 3.8cqw;
+            letter-spacing: 0;
+        }
+    }
+    &-live &-stages i::before {
+        animation-play-state: running;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        i, span, i::before {
+            animation: none !important;
+        }
+    }
+}
+
+@keyframes skill-appear {
+    0% {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    8%, 92% {
+        opacity: 1;
+        transform: none;
+    }
+    100% {
+        opacity: 0;
+        transform: none;
+    }
+}

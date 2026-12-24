@@ -109,7 +109,7 @@ export const ServicesBlock: React.FC<ServicesBlockProps> = ({ services }) => {
       ref={servicesRef}
     >
       <div className="services_heading" ref={headingRef}>
-        <h2 ref={titleRef}>Services</h2>
+        <h2 ref={titleRef}>What I build</h2>
         <div className="services_heading-description">
           <p ref={descriptionRef}>{currentDescription}</p>
         </div>

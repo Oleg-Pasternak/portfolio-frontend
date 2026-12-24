@@ -72,7 +72,7 @@ export interface ServiceItem {
   videoPreview: {
     url: string;
     __typename: string;
-  };
+  } | null;
   page: {
     __typename: string;
     title: string;
@@ -84,7 +84,7 @@ export interface ServiceItem {
       url: string;
       __typename: string;
     };
-  };
+  } | null;
   isOpen?: boolean;
 }
   

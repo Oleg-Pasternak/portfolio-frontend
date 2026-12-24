@@ -24,7 +24,7 @@ const About = (props: { query_data: SiteData }) => {
 						<p>
 							Hello! I&apos;m Oleg Pasternak.
 							<br />
-							Frontend developer based in Kyiv, Ukraine. I specialize in
+							Full stack developer based in Kyiv, Ukraine. I specialize in
 							creating web applications that are not only functional but also
 							visually appealing.
 						</p>
