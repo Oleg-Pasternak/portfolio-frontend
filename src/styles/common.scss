@@ -28,13 +28,17 @@
 html {
   margin: 0;
   overflow: auto;
-  // No scrollbar on larger screens. The page must still be able to scroll: Lenis only
-  // takes care of the mouse wheel, keys and fingers are left to the browser.
+  // On larger screens Lenis moves the page, for the mouse wheel and the keys. If the browser
+  // could do it too, Safari would paint far ahead and stutter.
   @media screen and (min-width: 769px) {
-    overflow-x: hidden;
-    scrollbar-width: none;
-    &::-webkit-scrollbar {
-      display: none;
+    overflow: hidden;
+    // Fingers need the browser's own scrolling, and so do keys when less motion is asked for
+    @media (any-pointer: coarse), (prefers-reduced-motion: reduce) {
+      overflow-y: auto;
+      scrollbar-width: none;
+      &::-webkit-scrollbar {
+        display: none;
+      }
     }
   }
   &[data-theme="light"] {

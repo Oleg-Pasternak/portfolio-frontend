@@ -21,6 +21,24 @@ function MyApp({ Component, pageProps }: AppProps) {
     const lenis = new Lenis({
       lerp: 0.1,
       touchMultiplier: 1.5,
+      smoothKeyboard: true,
+      // Lenis ignores a step that only goes sideways, and the browser then takes over the rest
+      // of that trackpad gesture. Where it may scroll (see common.scss), both at once would
+      // shake the page.
+      virtualScroll: ({ event, deltaX, deltaY }) => {
+        if (event.type !== "wheel") return true;
+        // Fingers seldom start exactly straight. A swipe back to the last page is larger.
+        const slip = deltaY === 0 && Math.abs(deltaX) < 3;
+        if (event.cancelable && !slip) return true;
+        if (getComputedStyle(document.documentElement).overflowY === "hidden") return true;
+        if (event.cancelable) {
+          event.preventDefault();
+          return true;
+        }
+        // Too late, the browser has this gesture: leave it alone
+        if (lenis.isScrolling === "smooth") lenis.reset();
+        return false;
+      },
     });
     lenisRef.current = lenis;
     const raf = () => lenis.raf(performance.now());
