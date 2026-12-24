@@ -37,8 +37,12 @@ export const closestPage = (address: string, pages: SitePage[]) => {
   let fewest = Infinity;
   for (const page of pages) {
     const name = wordOf(page.href);
-    // "/about-me" and "/heroes" are not typos, but clear enough.
-    const isPart = Math.min(word.length, name.length) > 3 && (word.includes(name) || name.includes(word));
+    // "/about-me" and "/heroes" are not typos, but clear enough. Only the exact name
+    // is better.
+    const isPart =
+      word !== name &&
+      Math.min(word.length, name.length) > 3 &&
+      (word.includes(name) || name.includes(word));
     const typos = isPart ? 0.5 : countTypos(word, name);
     if (typos > name.length / 3 || typos >= fewest) continue;
     closest = page;

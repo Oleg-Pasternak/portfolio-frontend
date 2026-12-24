@@ -25,6 +25,10 @@
         outline: 2px solid #ffffff;
         outline-offset: 4px;
     }
+    // The dot that follows the mouse
+    ~ .cursor {
+        color: #ffffff;
+    }
 
     // --- The number ---
     // From margin to margin, or as high as the menu and the texts leave room for.
@@ -54,7 +58,8 @@
         width: 1.08em;
         height: 1.08em;
         margin: 0 -0.05em;
-        // The letters grow with the ring, so it always has the same number of them.
+        // The letters grow with the ring, so that it has the same number of them on
+        // every larger screen. On phones they stay at 5px, and there are fewer.
         .ascii {
             background: none;
             font-size: max(5px, 0.0155em);
@@ -98,6 +103,11 @@
             letter-spacing: 0;
             text-wrap: balance;
         }
+        .lost-address {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
         button {
             margin-top: 12px;
             padding: 8px 20px;
@@ -112,11 +122,6 @@
             }
         }
     }
-    &-address {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
 
     @media screen and (max-width: 768px) {
         main {
@@ -127,7 +132,7 @@
             font-size: min((100vw - 40px) / 2.62, 45svh);
         }
         &-facts {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
             gap: 24px;
             h1,
             a {
