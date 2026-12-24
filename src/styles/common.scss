@@ -155,12 +155,12 @@ span {
         width: 10px;
         height: 10px;
         background-color: currentColor;
+        z-index: 1;
     }
     &-ring {
         width: 80px;
         height: 80px;
         border: 1px solid currentColor;
-        opacity: 0;
         // Grey shows on light and dark; see-through keeps the text readable.
         background-color: rgba(128, 128, 128, 0.25);
     }

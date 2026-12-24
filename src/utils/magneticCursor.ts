@@ -12,10 +12,11 @@ const REACH = 40;
 const LET_GO = 52;
 // Pictures smaller than this are icons.
 const PICTURE_WIDTH = 200;
-// Ring sizes as a share of its full size in CSS.
-const RING = { none: 0.1, link: 0.6, picture: 1 };
-const LINK_SHIFT = { share: 0.25, max: 8 };
-const PULL = { share: 0.5, max: 16 };
+// Ring sizes as a share of its full size in CSS. At rest it hides behind the dot,
+// so the dot itself seems to grow.
+const RING = { none: 0.12, link: 0.6, picture: 1 };
+const LINK_SHIFT = { share: 0.06, max: 3 };
+const PULL = { share: 0.25, max: 8 };
 
 type Kind = keyof typeof RING;
 
@@ -95,9 +96,11 @@ export const startMagneticCursor = (cursor: HTMLElement) => {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [dot, ring] = Array.from(cursor.children);
   gsap.set([dot, ring], { xPercent: -50, yPercent: -50 });
-  gsap.set(ring, { scale: RING.none, opacity: 0 });
+  gsap.set(ring, { scale: RING.none });
 
   const follow = { duration: 0.3, ease: "power2.out" };
+  // Slow at both ends, so the change of size can be seen.
+  const resize = { duration: still ? 0 : 0.5, ease: "power2.inOut", overwrite: "auto" } as const;
   const moveX = gsap.quickTo(cursor, "x", follow);
   const moveY = gsap.quickTo(cursor, "y", follow);
   const pointer = { x: -100, y: -100 };
@@ -117,8 +120,8 @@ export const startMagneticCursor = (cursor: HTMLElement) => {
     gsap.to(moving, {
       x: 0,
       y: 0,
-      duration: 0.7,
-      ease: "elastic.out(1, 0.5)",
+      duration: 0.5,
+      ease: "power2.out",
       overwrite: "auto",
       onComplete: () => {
         gsap.set(moving, { clearProps: "transform" });
@@ -134,8 +137,8 @@ export const startMagneticCursor = (cursor: HTMLElement) => {
       hold(next);
     }
     if (next.kind !== target.kind) {
-      gsap.to(ring, { scale: RING[next.kind], opacity: next.kind === "none" ? 0 : 1, ...follow });
-      gsap.to(dot, { scale: next.kind === "link" ? 0 : 1, ...follow });
+      gsap.to(ring, { scale: RING[next.kind], ...resize });
+      gsap.to(dot, { scale: next.kind === "link" ? 0 : 1, ...resize });
     }
     target = next;
   };
