@@ -13,9 +13,11 @@ const DESKTOP = {
   balls: false,
   // Fewer pixels per frame keep scrolling smooth on high-density screens.
   maxPixelRatio: 1.25,
-  // The strip rests until the pointer or the scroll position moves it.
   morphSpeed: 0,
   spinSpeed: 0,
+  // A slow breath around the resting shape, in radians.
+  swayTwist: 0.22,
+  swayTurn: 0.05,
 };
 
 const MOBILE = {
@@ -28,6 +30,8 @@ const MOBILE = {
   // Radians per second.
   morphSpeed: 0.35,
   spinSpeed: 0.12,
+  swayTwist: 0,
+  swayTurn: 0,
 };
 
 // The strip always moves in steps of 1/60 s, so its speed is the same on every
@@ -39,6 +43,10 @@ const PHYSICS = { spring: 0.01, damping: 0.9, repel: 0.01, repelDistance: 0.5 };
 const CALM_AFTER = 90;
 const CALM_STEPS = 120;
 const STEP = 1000 / 60;
+// Fastest a point moves per step while the strip only sways.
+const SWAY_SPEED = 0.001;
+// The sway alone is so slow that half the frames are enough.
+const IDLE_FRAME = 30;
 // After a longer pause than this, go on from where the strip was.
 const MAX_CATCH_UP = 100;
 // Share of the remaining way covered in one step.
@@ -92,6 +100,8 @@ export class StripEngine {
   private config: typeof DESKTOP;
   private morphSpeed: number;
   private spinSpeed: number;
+  private swayTwist: number;
+  private swayTurn: number;
   private renderer: StripRenderer;
 
   private rest: Float32Array;
@@ -133,6 +143,8 @@ export class StripEngine {
     const config = (this.config = isMobile ? MOBILE : DESKTOP);
     this.morphSpeed = still ? 0 : config.morphSpeed;
     this.spinSpeed = still ? 0 : config.spinSpeed;
+    this.swayTwist = still ? 0 : config.swayTwist;
+    this.swayTurn = still ? 0 : config.swayTurn;
     this.introStep = intro && !still ? 0 : INTRO_STEPS;
 
     const count = (config.segments + 1) * (config.rings + 1);
@@ -210,8 +222,13 @@ export class StripEngine {
   /** Runs only while something moves and the strip is visible. */
   private tick = (now: number) => {
     const interval = this.last ? now - this.last : STEP;
+    const idle = this.swayTwist > 0 && this.sinceInput > CALM_AFTER && this.introStep >= INTRO_STEPS;
+    if (idle && interval < IDLE_FRAME) {
+      this.frame = requestAnimationFrame(this.tick);
+      return;
+    }
     this.last = now;
-    this.adaptQuality(interval);
+    if (!idle) this.adaptQuality(interval);
 
     this.pending += Math.min(interval, MAX_CATCH_UP);
     for (; this.pending >= STEP; this.pending -= STEP) {
@@ -275,7 +292,10 @@ export class StripEngine {
     if (this.introStep < INTRO_STEPS) this.introStep++;
 
     const targetZ = this.restZ - this.progress * CAMERA_TRAVEL;
-    const targetAngle = this.progress * Math.PI * 1.5 + this.time * this.spinSpeed;
+    const targetAngle =
+      this.progress * Math.PI * 1.5 +
+      this.time * this.spinSpeed +
+      Math.sin(this.time * 0.23) * this.swayTurn;
     view.cameraZ += (targetZ - view.cameraZ) * EASE;
     view.angle += (targetAngle - view.angle) * EASE;
     view.opacity += (this.targetOpacity - view.opacity) * EASE;
@@ -285,7 +305,9 @@ export class StripEngine {
     pointer.x += (pointer.targetX - pointer.x) * FOLLOW;
     pointer.y += (pointer.targetY - pointer.y) * FOLLOW;
 
-    if (this.morphSpeed) this.shape(this.time * this.morphSpeed);
+    if (this.morphSpeed || this.swayTwist) {
+      this.shape(this.time * this.morphSpeed + Math.sin(this.time * 0.4) * this.swayTwist);
+    }
     const pointsMove = this.movePoints();
 
     return (
@@ -293,6 +315,7 @@ export class StripEngine {
       this.introStep < INTRO_STEPS ||
       this.morphSpeed > 0 ||
       this.spinSpeed > 0 ||
+      this.swayTwist > 0 ||
       view.opacity !== this.targetOpacity ||
       Math.abs(targetZ - view.cameraZ) > 0.001 ||
       Math.abs(targetAngle - view.angle) > 0.0005 ||
@@ -344,11 +367,12 @@ export class StripEngine {
     const rayZ = -1 / length;
     const reach = pointer.active ? PHYSICS.repelDistance ** 2 : 0;
     const { spring, repel } = PHYSICS;
-    // A strip that moves by itself has no rest to come to.
     const calm = this.morphSpeed
       ? 0
       : Math.min(1, Math.max(0, this.sinceInput - CALM_AFTER) / CALM_STEPS);
-    const damping = PHYSICS.damping * (1 - calm);
+    // While it sways, points keep moving, but only as fast as the sway needs.
+    const damping = PHYSICS.damping * (this.swayTwist ? 1 : 1 - calm);
+    const limit = this.swayTwist && calm ? SWAY_SPEED / calm ** 3 : Infinity;
 
     let fastest = 0;
     for (let i = 0; i < positions.length; i += 3) {
@@ -377,9 +401,18 @@ export class StripEngine {
         }
       }
 
-      const vx = (velocity[i] = (velocity[i] + fx) * damping);
-      const vy = (velocity[i + 1] = (velocity[i + 1] + fy) * damping);
-      const vz = (velocity[i + 2] = (velocity[i + 2] + fz) * damping);
+      let vx = (velocity[i] + fx) * damping;
+      let vy = (velocity[i + 1] + fy) * damping;
+      let vz = (velocity[i + 2] + fz) * damping;
+      if (limit < Infinity) {
+        const slow = Math.min(1, limit / (Math.hypot(vx, vy, vz) || 1));
+        vx *= slow;
+        vy *= slow;
+        vz *= slow;
+      }
+      velocity[i] = vx;
+      velocity[i + 1] = vy;
+      velocity[i + 2] = vz;
       positions[i] += vx;
       positions[i + 1] += vy;
       positions[i + 2] += vz;
