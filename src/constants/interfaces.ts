@@ -38,7 +38,18 @@ export interface Project {
   projectLogo: Rendition;
   mainVideoPreview: Rendition;
   content: object[];
+  caseStudy: CaseStudyData | null;
 }
+
+export interface CaseStudyData {
+  role: string | null;
+  tools: string | null;
+  team: string | null;
+  work: string[];
+}
+
+/** What a project looks like in a list of projects. */
+export type ProjectCard = Pick<ProjectItem, "page" | "previewImage" | "backgroundColor">;
 
 export interface ProjectItem {
   __typename: string;

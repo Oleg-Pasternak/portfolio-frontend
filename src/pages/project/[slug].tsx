@@ -1,18 +1,23 @@
 import Header from "src/components/Header";
 import Head from "src/components/Head";
-import Boiler from "src/components/_Boiler";
-import Hero from "src/components/Hero";
+import { CaseStudy } from "src/components/CaseStudy";
 import Footer from "src/components/Footer";
-import { getProjectData, getProjectSlugs, type ProjectData } from "src/utils/content";
-import type { WebsiteSettings, Project } from "src/constants/interfaces";
-import { WideImage } from "src/components/ui/WideImage";
+import { getProjectCards, getProjectData, getProjectSlugs, type ProjectData } from "src/utils/content";
+import type { WebsiteSettings, Project, ProjectCard } from "src/constants/interfaces";
 import { GetStaticPropsContext, GetStaticPathsResult } from "next";
 import { useRef, useEffect } from "react";
 import { useRevealer } from "src/hooks/useRevealer";
 import { isChangingPage } from "src/utils/pageTransition";
 import gsap from "gsap";
 
-export default function Project(props: { query_data: ProjectData }) {
+interface ProjectPageProps {
+  slug: string;
+  query_data: ProjectData;
+  color: string;
+  next: ProjectCard | null;
+}
+
+export default function Project(props: ProjectPageProps) {
   const project: Project | null = props.query_data.project;
   const settings: WebsiteSettings = props.query_data.settings;
   const pageRef = useRef<HTMLDivElement>(null);
@@ -33,7 +38,10 @@ export default function Project(props: { query_data: ProjectData }) {
   }, []);
 
   return (
-    <div className="main-container" ref={pageRef} style={{ opacity: 0 }}>
+    <div className="main-container case-page"
+      ref={pageRef}
+      style={{ opacity: 0, "--project": props.color } as React.CSSProperties}
+    >
       {project && (
         <>
           <Head page={project.seoTitle ? project.seoTitle : project.title} />
@@ -41,20 +49,7 @@ export default function Project(props: { query_data: ProjectData }) {
             logo={settings.pageIcon}
             contactEmail={settings.contactEmail}
           />
-          <Hero
-            title={project.title}
-            description={project.description}
-            projectLogo={project.projectLogo}
-            websiteUrl={project.websiteUrl}
-            iosUrl={project.iosUrl}
-          />
-          <WideImage
-            image={project.mainVideoPreview}
-            maxHeight="initial"
-            padding="0 200px"
-            disableParallax
-          />
-          <Boiler pageData={project} />
+          <CaseStudy slug={props.slug} project={project} color={props.color} next={props.next} />
           <Footer
             footerText={settings.footerText}
             contactEmail={settings.contactEmail}
@@ -68,9 +63,23 @@ export default function Project(props: { query_data: ProjectData }) {
 }
 
 export async function getStaticProps(context: GetStaticPropsContext) {
-  const query_data = await getProjectData(String(context.params?.slug));
+  const slug = String(context.params?.slug);
+  const [query_data, cards] = await Promise.all([getProjectData(slug), getProjectCards()]);
   if (!query_data.project) return { notFound: true };
-  return { props: { query_data } };
+  const index = cards.findIndex(({ page }) => page.slug === slug);
+  const following = cards.length > 1 ? cards[(index + 1) % cards.length] : null;
+  return {
+    props: {
+      slug,
+      query_data,
+      color: cards[index]?.backgroundColor || "#333333",
+      next: following && {
+        page: following.page,
+        previewImage: following.previewImage,
+        backgroundColor: following.backgroundColor || "#333333",
+      },
+    },
+  };
 }
 
 export async function getStaticPaths(): Promise<GetStaticPathsResult> {

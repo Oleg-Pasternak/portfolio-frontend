@@ -18,17 +18,14 @@ const loadImage = async (url?: string) => {
   await image.decode();
 };
 
-/** The pictures at the top of a project page, so they do not pop in later. */
+/** The picture at the top of a project page, so it does not pop in later. */
 const loadProjectImages = async (href: string) => {
   const { buildId } = window.__NEXT_DATA__;
   const response = await fetch(`/_next/data/${buildId}${href}.json`);
   if (!response.ok) return;
   const { pageProps } = (await response.json()) as { pageProps: { query_data: ProjectData } };
   const project = pageProps.query_data.project;
-  await Promise.allSettled([
-    loadImage(project?.mainVideoPreview?.rendition?.url),
-    loadImage(project?.projectLogo?.rendition?.url),
-  ]);
+  await loadImage(project?.mainVideoPreview?.rendition?.url).catch(() => {});
 };
 
 /** Loads a page's code, data and first pictures. Repeated calls do nothing. */

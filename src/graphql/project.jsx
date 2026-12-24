@@ -19,12 +19,17 @@ query($slug: String) {
 				url
 			}
 		}
+		caseStudy {
+			role
+			tools
+			team
+			work
+		}
 		content {
 			__typename
 			...WideImage
 			...MobilePreview
 			...DesktopPreview
-			...StackBlock
 			...Description
 		}
 	}
@@ -36,35 +41,6 @@ query($slug: String) {
 		linkedinLink
 		favicon
 	}
-}
-
-fragment StackBlock on StackBlock {
-	leftSide {
-		title
-		content {
-			...IconsList
-			...DescriptionBlock
-		}
-	}
-	rightSide {
-		title
-		content {
-			...IconsList
-			...DescriptionBlock
-		}
-	}
-}
-
-fragment IconsList on IconsList {
-	icons {
-		rendition(format: "webp") {
-			url
-		}
-	}
-}
-
-fragment DescriptionBlock on DescriptionBlock {
-	text
 }
 
 fragment WideImage on WideImage {

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useScrollSteps } from "src/hooks/useScrollSteps";
 import { PageLink } from "src/components/ui/PageLink";
 import { ProjectItem } from "src/constants/interfaces";
 import { createTwist } from "./twist";
@@ -22,16 +23,14 @@ const firstSentence = (html?: string | null) => {
   return text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text;
 };
 
-// Darker than in the admin panel, so white text is readable on all of them.
-const tintOf = (project: ProjectItem) =>
-  `color-mix(in srgb, ${project.backgroundColor || "#333333"} 70%, black)`;
+// White text is on top, so the admin panel should hold fairly dark colours.
+const tintOf = (project: ProjectItem) => project.backgroundColor || "#333333";
 
 /**
  * One project at a time fills the screen. Scrolling twists its picture into the
  * next one, and the background takes that project's colour.
  */
 export const ProjectsBlock: React.FC<ProjectsBlockProps> = ({ projects }) => {
-  const [active, setActive] = useState(0);
   // The project whose picture lies flat; null while it twists.
   const [resting, setResting] = useState<number | null>(0);
   const sectionRef = useRef<HTMLElement>(null);
@@ -39,11 +38,12 @@ export const ProjectsBlock: React.FC<ProjectsBlockProps> = ({ projects }) => {
   const belowRef = useRef<HTMLDivElement>(null);
   const aboveRef = useRef<HTMLDivElement>(null);
   const namesRef = useRef<HTMLElement>(null);
+  const twistRef = useRef<ReturnType<typeof createTwist> | null>(null);
   const count = projects.length;
+  const { active, goTo } = useScrollSteps({ section: sectionRef, lines: namesRef, count });
 
   useEffect(() => {
-    const section = sectionRef.current;
-    if (!section || !bandsRef.current || !belowRef.current || !aboveRef.current) return;
+    if (!bandsRef.current || !belowRef.current || !aboveRef.current) return;
     const twist = createTwist(
       bandsRef.current,
       [belowRef.current, aboveRef.current],
@@ -54,38 +54,16 @@ export const ProjectsBlock: React.FC<ProjectsBlockProps> = ({ projects }) => {
       setResting
     );
 
-    const onScroll = () => {
-      const { top, height } = section.getBoundingClientRect();
-      const progress = Math.min(1, Math.max(0, -top / (height - window.innerHeight)));
-      // Every project has an equal part of the scroll, and its line shows how
-      // much of that part is behind.
-      const position = progress * count;
-      const index = Math.min(count - 1, Math.floor(position));
-      Array.from(namesRef.current?.children ?? []).forEach((name, line) => {
-        const filled = Math.min(1, Math.max(0, position - line));
-        (name as HTMLElement).style.setProperty("--filled", filled.toFixed(4));
-      });
-      setActive(index);
-      twist.show(index);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    twistRef.current = twist;
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
       twist.stop();
+      twistRef.current = null;
     };
-  }, [projects, count]);
+  }, [projects]);
 
-  const goTo = (index: number) => {
-    const section = sectionRef.current;
-    if (!section) return;
-    const { top, height } = section.getBoundingClientRect();
-    const start = window.scrollY + top;
-    // A little into its part, so its line has visibly started.
-    window.scrollTo({ top: start + ((height - window.innerHeight) * (index + 0.1)) / count });
-  };
+  useEffect(() => {
+    twistRef.current?.show(active);
+  }, [projects, active]);
 
   return (
     <section

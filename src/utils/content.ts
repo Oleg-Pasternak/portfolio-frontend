@@ -1,7 +1,7 @@
 import type { DocumentNode } from "graphql";
 import { GET_INITIAL_DATA } from "src/graphql/index";
 import { GET_PROJECT_DATA, GET_PROJECT_SLUGS } from "src/graphql/project";
-import type { Landing, Project, WebsiteSettings } from "src/constants/interfaces";
+import type { Landing, Project, ProjectItem, WebsiteSettings } from "src/constants/interfaces";
 import client from "src/utils/apollo_client";
 
 export interface SiteData {
@@ -33,4 +33,13 @@ export const getProjectData = (slug: string) =>
 export async function getProjectSlugs(): Promise<string[]> {
   const { projects } = await query<{ projects: { slug: string }[] }>(GET_PROJECT_SLUGS);
   return projects.map((project) => project.slug);
+}
+
+/** The projects in the order of the home page. */
+export async function getProjectCards(): Promise<ProjectItem[]> {
+  const { landing } = await getSiteData();
+  const block = (landing.content as { __typename: string; projects?: ProjectItem[] }[]).find(
+    ({ __typename }) => __typename === "ProjectsBlock"
+  );
+  return block?.projects ?? [];
 }

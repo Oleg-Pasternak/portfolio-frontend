@@ -177,6 +177,11 @@
         }
     }
 
+    @media screen and (max-width: 1100px) {
+        &-names span {
+            font-size: 13px;
+        }
+    }
     @media screen and (max-width: 768px) {
         height: calc(100svh + var(--count) * 60svh);
         &-stage {
@@ -212,6 +217,9 @@
             &-stage {
                 row-gap: 16px;
                 padding-top: 20px;
+            }
+            &-text h3 {
+                font-size: clamp(36px, 12vw, 72px);
             }
             &-text p {
                 display: -webkit-box;
