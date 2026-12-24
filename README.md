@@ -19,6 +19,10 @@ Texts and pictures are edited in an admin panel, which is a separate project:
 | :-------------------------------------------------: | :------------: |
 | ![Two spinning strips and the numbers of the current visit](docs/screenshots/under-the-hood.jpg) | ![The words "Hi, I'm Oleg" next to a ring drawn with signs such as # and %](docs/screenshots/about.jpg) |
 
+| The 404 page suggests what a wrong address was meant for | Spinning its zero brings up other projects |
+| :------------------------------------------------------: | :----------------------------------------: |
+| ![A large 404 with a ring as its zero. The address /project/aqmr was not found, and the page asks: Did you mean AQRM](docs/screenshots/404.jpg) | ![The same page in dark red with the ring tilted. It suggests the project QL Events](docs/screenshots/404-spin.jpg) |
+
 <p align="center">
   <img src="docs/screenshots/phone-home.jpg" width="24%" alt="The home page on a phone">
   <img src="docs/screenshots/phone-projects.jpg" width="24%" alt="The projects on a phone">
@@ -38,6 +42,8 @@ Texts and pictures are edited in an admin panel, which is a separate project:
   home page twists like a strip of paper, with the next picture on its back.
 - [HowItWorks](src/components/CaseStudy/HowItWorks): the demos on the project
   pages. The code next to a demo shows its values while you play with it.
+- [AsciiDonut](src/components/AsciiDonut): a ring drawn with letters, without
+  WebGL. It turns on the About page and is the zero on the 404 page.
 
 All of them follow the visitor's "reduce motion" setting.
 
@@ -78,6 +84,7 @@ address is the one in [.env](.env), with `/admin` instead of `/api/graphql`.
 | About page                                            | **About page**    |
 | Project pages, and the project cards on the home page | **Projects**      |
 | Contact form: heading, choices, thank-you message     | **Contact form**  |
+| 404 page: heading and text                            | **404 page**      |
 | Logo, email address, social links, footer text        | **Site settings** |
 
 Saving any of these starts a new build of the live site. The change is online
@@ -94,14 +101,15 @@ A few texts are part of the code:
   to them are in the admin.
 - The name and the city with its clock in the footer
   ([Footer](src/components/Footer)).
-- Labels and buttons, such as "Send message". They are in the component that
-  shows them.
+- Labels and buttons, such as "Send message" or "Did you mean" on the 404 page.
+  They are in the component that shows them.
 
 ### Add a project
 
 1. Create it under **Projects** in the admin. It gets its own page.
-2. Give it a preview image (tab **Card**). Without one, the build fails as soon
-   as the project is on the home page.
+2. Give it a preview image and a dark background colour (tab **Card**). The admin
+   asks for the image, because the site can't be built without it. White text
+   stands on the colour.
 3. Add it to the Projects section of the **Landing page**. Now the home page
    shows it.
 4. Optional: write a demo as a component in
@@ -176,7 +184,7 @@ merge it into `master` when it is ready.
 docs/          The pictures in this README
 public/        Fonts, icons and other files that don't come from the backend
 src/
-  pages/       Home page, About page and project pages
+  pages/       Home page, About page, project pages and the 404 page
   components/  The parts the pages are made of
   graphql/     Queries to the backend
   utils/       Reading the content, page transitions, cursor effect
