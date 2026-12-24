@@ -20,7 +20,6 @@ export const GET_INITIAL_DATA = gql`
       advancedHero
       content {
         __typename
-        ...ServicesBlock
         ...StackOverviewBlock
         ...ProjectsBlock
         ...StackBlock
@@ -44,25 +43,6 @@ export const GET_INITIAL_DATA = gql`
         link
       }
       backgroundColor
-    }
-  }
-
-  fragment ServicesBlock on ServicesBlock {
-    services {
-      title
-      description
-      page {
-        title
-        slug
-      }
-      previewImage {
-        rendition(format: "webp") {
-          url
-        }
-      }
-      videoPreview {
-        url
-      }
     }
   }
 

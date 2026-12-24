@@ -24,7 +24,8 @@ export const components: { [key: string]: React.ComponentType<any> } = {
   Description: dynamic(() =>
     import("src/components/Description").then((mod) => mod.Description)
   ),
+  // The block keeps its name in the admin panel; the section replaced it.
   ServicesBlock: dynamic(() =>
-    import("src/components/ServicesBlock").then((mod) => mod.ServicesBlock)
+    import("src/components/UnderTheHood").then((mod) => mod.UnderTheHood)
   ),
 };

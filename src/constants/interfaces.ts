@@ -64,29 +64,6 @@ export interface ProjectItem {
   backgroundColor: string;
 }
 
-export interface ServiceItem {
-  __typename: string;
-  link: string;
-  title: string;
-  description: string;
-  videoPreview: {
-    url: string;
-    __typename: string;
-  } | null;
-  page: {
-    __typename: string;
-    title: string;
-    slug: string;
-  };
-  previewImage: {
-    __typename: string;
-    rendition: {
-      url: string;
-      __typename: string;
-    };
-  } | null;
-  isOpen?: boolean;
-}
   
 export interface StackBlockProps {
   leftSide: {

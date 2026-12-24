@@ -83,6 +83,8 @@ export interface StripOptions {
   still: boolean;
   /** Play the opening. */
   intro: boolean;
+  /** How much faster than usual it moves by itself. */
+  pace?: number;
 }
 
 /** What the strip tells the page. `formed` comes right away without an opening. */
@@ -137,12 +139,12 @@ export class StripEngine {
   /** Throws when WebGL is not available. */
   constructor(
     private canvas: HTMLCanvasElement | OffscreenCanvas,
-    { isMobile, still, intro }: StripOptions,
+    { isMobile, still, intro, pace = 1 }: StripOptions,
     private emit: (event: StripEvent) => void
   ) {
     const config = (this.config = isMobile ? MOBILE : DESKTOP);
-    this.morphSpeed = still ? 0 : config.morphSpeed;
-    this.spinSpeed = still ? 0 : config.spinSpeed;
+    this.morphSpeed = still ? 0 : config.morphSpeed * pace;
+    this.spinSpeed = still ? 0 : config.spinSpeed * pace;
     this.swayTwist = still ? 0 : config.swayTwist;
     this.swayTurn = still ? 0 : config.swayTurn;
     this.introStep = intro && !still ? 0 : INTRO_STEPS;
