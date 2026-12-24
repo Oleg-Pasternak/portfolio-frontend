@@ -22,17 +22,19 @@ void main() {
 
 const DOT_SHADER = `
 precision mediump float;
+uniform float opacity;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
   float alpha = 1.0 - smoothstep(0.8, 1.0, d);
   if (alpha < 0.01) discard;
-  gl_FragColor = vec4(vec3(0.02), alpha);
+  gl_FragColor = vec4(vec3(0.02), alpha * opacity);
 }`;
 
 // A lit sphere faked on a flat point: white light from above, red from the middle.
 const BALL_SHADER = `
 precision mediump float;
 varying vec3 vPosition;
+uniform float opacity;
 void main() {
   vec2 p = (gl_PointCoord - 0.5) * vec2(2.0, -2.0);
   float r2 = dot(p, p);
@@ -43,12 +45,20 @@ void main() {
   vec3 toCentre = vec3(0.0, 0.0, 0.9) - vPosition;
   float red = max(dot(normal, normalize(toCentre)), 0.0) / (0.35 + dot(toCentre, toCentre));
   float edge = 1.0 - smoothstep(0.8, 1.0, r2) * 0.6;
-  gl_FragColor = vec4((vec3(0.85) * white + vec3(1.0, 0.27, 0.22) * red * 1.5) * edge, 1.0);
+  vec3 color = (vec3(0.85) * white + vec3(1.0, 0.27, 0.22) * red * 1.5) * edge;
+  gl_FragColor = vec4(mix(vec3(0.02), color, opacity), 1.0);
 }`;
+
+// The page behind the strip, #050505. The strip fades into it by itself, which
+// saves the browser from blending a full-screen canvas over the page.
+const PAGE = 0.02;
+const PAPER = 0.851;
 
 export interface View {
   cameraZ: number;
   angle: number;
+  /** 0 is the plain dark page colour. */
+  opacity: number;
 }
 
 export class StripRenderer {
@@ -61,11 +71,14 @@ export class StripRenderer {
 
   /** Throws when WebGL is not available. */
   constructor(
-    private canvas: HTMLCanvasElement,
+    private canvas: HTMLCanvasElement | OffscreenCanvas,
     private radii: Float32Array,
     private balls: boolean
   ) {
-    const gl = canvas.getContext("webgl", { alpha: false, antialias: false });
+    const gl = canvas.getContext("webgl", {
+      alpha: false,
+      antialias: false,
+    }) as WebGLRenderingContext | null;
     if (!gl) throw new Error("WebGL is not available");
     this.gl = gl;
     this.setUp();
@@ -91,7 +104,7 @@ export class StripRenderer {
       throw new Error(`Strip shader failed: ${gl.getProgramInfoLog(program)}`);
     }
     gl.useProgram(program);
-    for (const name of ["cameraZ", "focal", "aspect", "halfHeight", "angle"]) {
+    for (const name of ["cameraZ", "focal", "aspect", "halfHeight", "angle", "opacity"]) {
       this.uniforms[name] = gl.getUniformLocation(program, name);
     }
 
@@ -106,10 +119,8 @@ export class StripRenderer {
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
 
     if (this.balls) {
-      gl.clearColor(0, 0, 0, 1);
       gl.enable(gl.DEPTH_TEST);
     } else {
-      gl.clearColor(0.851, 0.851, 0.851, 1);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     }
@@ -131,6 +142,9 @@ export class StripRenderer {
     gl.uniform1f(uniforms.focal, StripRenderer.focal);
     gl.uniform1f(uniforms.aspect, this.aspect);
     gl.uniform1f(uniforms.halfHeight, this.halfHeight);
+    gl.uniform1f(uniforms.opacity, view.opacity);
+    const back = PAGE + ((this.balls ? 0 : PAPER) - PAGE) * view.opacity;
+    gl.clearColor(back, back, back, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.drawArrays(gl.POINTS, 0, this.radii.length);
   }
