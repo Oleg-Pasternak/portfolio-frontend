@@ -68,7 +68,7 @@ html {
 }
 
 body {
-  padding: 25px 0px;
+  padding: 25px 0 0;
   color: var(--dark);
   font-family: $defaultFont;
   font-weight: normal;
@@ -121,17 +121,6 @@ span {
     font-size: 14px;
     letter-spacing: 0.30px;
     line-height: 150%;
-}
-
-// Colours the page behind the content while a project card is hovered.
-.page-tint {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.5s;
-    will-change: opacity;
 }
 
 /* Custom cursor, moved by src/utils/magneticCursor.ts */
@@ -198,22 +187,6 @@ button {
   right: 50%;
   margin-left: -50vw;
   margin-right: -50vw;
-}
-
-.animated-svg {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: absolute;
-  right: 45%;
-  top: 7%;
-  svg {
-    width: 100%;
-    height: 100%;
-  }
-  &__spin {
-    animation: badge-spin linear infinite;
-  }
 }
 
 @keyframes badge-spin {

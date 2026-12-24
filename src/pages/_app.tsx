@@ -63,7 +63,6 @@ function MyApp({ Component, pageProps }: AppProps) {
     <Context.Provider value={contextValue}>
       <div className="smooth-scroll-wrapper">
         <div ref={scrollContainerRef} className="smooth-scroll-content">
-          <div className="page-tint" aria-hidden="true" />
           <Component {...pageProps} />
           <div className="cursor" ref={cursorRef} aria-hidden="true">
             <div className="cursor-dot" />

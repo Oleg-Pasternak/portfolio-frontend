@@ -1,74 +1,238 @@
 .projects {
-    width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    padding: 0 50px;
-    @media screen and (max-width: 768px) {
-        margin-top: 60px;
-        padding: 0 20px;
-    }
-    &-item {
-        width: 100%;
-        display: flex;
-        &:nth-child(even) {
-            justify-content: flex-start;
-        }
-        
-        &:nth-child(odd) {
-            justify-content: flex-end;
-        }
-    }
-    &-heading {
-        width: 100%;
-        margin-bottom: 50px;
-        position: relative;
+    // The stage stays in place while this height is scrolled.
+    height: calc(100vh + var(--count) * 70vh);
+    color: #ffffff;
+
+    &-stage {
+        position: sticky;
+        top: 0;
+        display: grid;
+        grid-template: auto 1fr auto / minmax(0, 36fr) minmax(0, 64fr);
+        grid-template-areas: 'title title' 'text picture' 'names names';
+        column-gap: 50px;
+        height: 100vh;
+        height: 100svh;
+        padding: 36px 50px 32px;
+        overflow: hidden;
         h2 {
-            width: 100%;
-            font-size: clamp(70px,16vw,140px);
-            font-weight: 600;
+            position: relative;
+            grid-area: title;
+            margin: 0;
+            font-size: 24px;
+            font-weight: 500;
+        }
+    }
+    &-tint {
+        position: absolute;
+        inset: 0;
+    }
+
+    // --- Name and sentence ---
+    &-texts {
+        position: relative;
+        grid-area: text;
+        display: grid;
+        align-items: center;
+    }
+    &-text {
+        grid-area: 1 / 1;
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(24px);
+        transition: opacity 0.25s, transform 0s 0.25s, visibility 0s 0.25s;
+        &.is-active {
+            visibility: visible;
+            opacity: 1;
+            transform: none;
+            transition: opacity 0.6s 0.45s, transform 0.8s 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s 0.45s;
+        }
+        h3 {
+            margin: 0;
             font-family: $titleFont;
-            margin-top: 90px;
-            margin-bottom: 20px;
-            line-height: 1.2;
-            text-align: end;
-            @media screen and (max-width: 768px) {
-                margin-bottom: 10px;
-                color: var(--white);
-            }
+            font-size: clamp(36px, 4.9vw, 104px);
+            font-weight: 600;
+            line-height: 0.95;
         }
         p {
-            font-size: 15px;
-            font-weight: 300;
-            margin-top: 10px;
-            text-align: end;
-            @media screen and (max-width: 768px) {
-                font-size: 18px;
-                margin-top: 30px;
+            max-width: 40ch;
+            margin: 26px 0 30px;
+            font-size: 18px;
+            font-weight: 400;
+            letter-spacing: 0.2px;
+        }
+    }
+    &-open {
+        display: inline-block;
+        padding: 12px 26px;
+        border: 1px solid #ffffff;
+        border-radius: 30px;
+        font-size: 16px;
+        font-weight: 500;
+        color: #ffffff;
+        transition: background-color 0.3s, color 0.3s;
+        a:hover & {
+            background-color: #ffffff;
+            color: #0c0c0c;
+        }
+    }
+
+    // --- Picture ---
+    &-picture {
+        position: relative;
+        grid-area: picture;
+        align-self: center;
+        justify-self: end;
+        width: min(100%, 112vh);
+        aspect-ratio: 16 / 10;
+        perspective: 1800px;
+    }
+    &-flat {
+        position: absolute;
+        inset: 0;
+        visibility: hidden;
+        &.is-active {
+            visibility: visible;
+        }
+        a {
+            display: block;
+            height: 100%;
+        }
+        img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 24px;
+        }
+    }
+    &-bands {
+        position: absolute;
+        inset: 0;
+        visibility: hidden;
+        // The bands share one point of view.
+        perspective: inherit;
+        div {
+            position: absolute;
+            left: 0;
+            right: 0;
+            overflow: hidden;
+        }
+        i {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            // As high as the whole picture
+            aspect-ratio: 16 / 10;
+            background: center / cover;
+            border-radius: 24px;
+        }
+    }
+
+    // --- All names ---
+    &-names {
+        position: relative;
+        grid-area: names;
+        display: flex;
+        gap: 14px;
+        button {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            padding: 16px 0 0;
+            border-radius: 0;
+            background: none;
+            color: rgba(255, 255, 255, 0.75);
+            text-align: left;
+            transition: color 0.3s;
+            // The line, and the part of it that is filled by scrolling
+            &::before,
+            &::after {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 3px;
+                border-radius: 2px;
+                background-color: #ffffff;
+            }
+            &::before {
+                opacity: 0.3;
+            }
+            &::after {
+                transform: scaleX(var(--filled, 0));
+                transform-origin: left;
+            }
+            &:hover,
+            &[aria-current='true'] {
+                background: none;
+                color: #ffffff;
             }
         }
-        &__description {
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-            @media screen and (max-width: 768px) {
-                flex-direction: column;
-                color: var(--white);
-                align-items: flex-end;
+        span {
+            display: inline-block;
+            font-size: 16px;
+            font-weight: 400;
+        }
+    }
+
+    @media screen and (max-width: 768px) {
+        height: calc(100svh + var(--count) * 60svh);
+        &-stage {
+            grid-template: auto auto 1fr auto / minmax(0, 1fr);
+            grid-template-areas: 'title' 'picture' 'text' 'names';
+            row-gap: 28px;
+            padding: 28px 20px 24px;
+            h2 {
+                font-size: 20px;
             }
         }
-        .animated-svg {
-            @media screen and (max-width: 768px) {
-                right: initial;
-                left: -10px;
-                top: -30px;
+        &-picture {
+            width: 100%;
+            perspective: 900px;
+        }
+        &-flat img,
+        &-bands i {
+            border-radius: 16px;
+        }
+        &-texts {
+            align-items: start;
+        }
+        &-text {
+            h3 {
+                font-size: clamp(44px, 15vw, 72px);
+            }
+            p {
+                margin: 16px 0 22px;
+                font-size: 16px;
             }
         }
-        .staricon {
-            @media screen and (max-width: 768px) {
-                display: flex;
-                align-items: flex-end;
-                margin: 0;
-                margin-top: 20px;
+        @media (max-height: 680px) {
+            &-stage {
+                row-gap: 16px;
+                padding-top: 20px;
+            }
+            &-text p {
+                display: -webkit-box;
+                margin: 10px 0 14px;
+                overflow: hidden;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: 3;
+            }
+        }
+        // Only the lines: six names do not fit
+        &-names {
+            gap: 6px;
+            button {
+                padding: 16px 0;
+            }
+            span {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
             }
         }
     }

@@ -32,6 +32,7 @@ export const GET_INITIAL_DATA = gql`
       page {
         title
         slug
+        description
       }
       previewImage {
         rendition(format: "webp") {

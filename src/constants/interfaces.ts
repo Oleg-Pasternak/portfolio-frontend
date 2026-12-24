@@ -53,6 +53,7 @@ export interface ProjectItem {
     __typename: string;
     title: string;
     slug: string;
+    description?: string | null;
   };
   previewImage: {
     __typename: string;
