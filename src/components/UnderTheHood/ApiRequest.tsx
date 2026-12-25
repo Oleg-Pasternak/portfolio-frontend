@@ -64,7 +64,7 @@ export const ApiRequest = ({ title, text }: TitleAndText) => {
       </div>
       <div className="hood-api-code">
         <pre>{QUERIES[name]}</pre>
-        <pre className="hood-api-answer" tabIndex={0} aria-label="Answer" aria-live="polite" data-lenis-prevent>
+        <pre className="hood-api-answer" tabIndex={0} aria-label="Answer" aria-live="polite" data-lenis-prevent-wheel>
           {loading ? "Waiting for the server…" : (answer?.text ?? "The answer appears here.")}
         </pre>
       </div>
