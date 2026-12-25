@@ -77,6 +77,8 @@
             align-items: center;
             justify-content: center;
             text-align: center;
+            // On phones it stays over the page, only transparent, and must not catch the taps
+            pointer-events: none;
             @media screen and (max-width: 768px) {
                 color: var(--white);
                 font-size: 14vw;

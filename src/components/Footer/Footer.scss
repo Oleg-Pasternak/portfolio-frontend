@@ -86,6 +86,8 @@
         line-height: 1;
         color: var(--selection-color);
         user-select: none;
+        // The boxes of the letters are much taller than they look and reach over "Back to top"
+        pointer-events: none;
         span {
             font: inherit;
             letter-spacing: 0;
